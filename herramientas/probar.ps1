@@ -74,8 +74,10 @@ function Jugar($modo) {
     Caso "${modo}: se apaga con el juego" (Espera { -not (Get-CimInstance Win32_Process -Filter "Name='imfast.exe' or Name='python.exe'" | Where-Object CommandLine -match '--app') } 45) ''
 }
 
-# el juego de mentira: una ventana con su nombre que, con Ctrl+C, copia el objeto que haya en objeto.txt. Con otro nombre, un programa donde escribir.
-# Los dos usan el teclado latinoamericano, donde la arroba es AltGr+Q, que para Windows es lo mismo que Ctrl+Alt+Q
+# el teclado latinoamericano, donde la arroba es AltGr+Q, que para Windows es lo mismo que Ctrl+Alt+Q
+$l = Get-WinUserLanguageList; $l[0].InputMethodTips.Clear(); $l[0].InputMethodTips.Add('0409:0000080A'); Set-WinUserLanguageList $l -Force; Set-WinDefaultInputMethodOverride '0409:0000080A'
+
+# el juego de mentira: una ventana con su nombre que, con Ctrl+C, copia el objeto que haya en objeto.txt. Con otro nombre, un programa donde escribir
 Add-Type -OutputAssembly "$t\juego\PathOfExile_prueba.exe" -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
 using System; using System.IO; using System.Runtime.InteropServices; using System.Windows.Forms;
 class Juego : Form
@@ -84,7 +86,6 @@ class Juego : Form
     [DllImport("user32.dll")] static extern bool EmptyClipboard();
     [DllImport("user32.dll")] static extern IntPtr SetClipboardData(uint formato, IntPtr datos);
     [DllImport("user32.dll")] static extern bool CloseClipboard();
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadKeyboardLayout(string cual, uint como);
     Juego() { Text = "Path of Exile 2"; ClientSize = new System.Drawing.Size(1000, 640); StartPosition = FormStartPosition.CenterScreen; BackColor = System.Drawing.Color.Black; KeyPreview = true; }
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -94,7 +95,6 @@ class Juego : Form
     }
     [STAThread] static void Main(string[] nombre)
     {
-        LoadKeyboardLayout("0000080A", 1);
         var j = new Juego();
         if (nombre.Length > 0)
         {
