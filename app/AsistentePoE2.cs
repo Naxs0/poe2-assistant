@@ -510,6 +510,7 @@ class App : ApplicationContext
     void Revisar()
     {
         if (Actualizarse()) return;
+        atajos.Poner(); // por si cambiaste de teclado
         if (JuegoAbierto())
         {
             cerrado = DateTime.MinValue;
@@ -745,7 +746,7 @@ class Atajos : NativeWindow, IDisposable
     {
         this.ruta = ruta; accion = a;
         CreateHandle(new CreateParams());
-        alCambiar = delegate(IntPtr g, uint que, IntPtr ventana, int o, int h, uint hilo, uint t) { Poner(ventana); };
+        alCambiar = delegate { Poner(); };
         gancho = SetWinEventHook(3, 3, IntPtr.Zero, alCambiar, 0, 0, 0); // cada vez que otra ventana pasa adelante
         for (int i = 0; i < 7; i++) Teclas[i] = Tecla.Leer(Letras[i]);
         if (File.Exists(ruta))
@@ -765,11 +766,12 @@ class Atajos : NativeWindow, IDisposable
     public string Activar(bool si)
     {
         activos = si;
-        return Poner(GetForegroundWindow());
+        return Poner();
     }
     // Para Windows, AltGr es lo mismo que Ctrl+Alt, y en muchos teclados AltGr+Q escribe la arroba. Fuera del juego, los atajos que escriben algo se sueltan.
-    string Poner(IntPtr delante)
+    public string Poner()
     {
+        IntPtr delante = GetForegroundWindow(); // la de ahora: Windows tambien avisa de ventanas que no llegan a quedar adelante
         var nombre = new StringBuilder(64);
         GetWindowText(delante, nombre, 64);
         bool juego = nombre.ToString() == "Path of Exile 2";
