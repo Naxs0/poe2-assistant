@@ -22,7 +22,7 @@ It only advises: it never plays for you.
 ## How to start
 
 1. [Download the zip](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip) and extract it into a folder of its own, for example `C:\PoE2 Assistant`. Not inside *Program Files*: it has to be able to update itself.
-2. Open `PoE2 Assistant.exe`. Windows may warn you that it doesn't know the app, because it has no paid signature: choose **More info → Run anyway**. (If your Windows 11 has *Smart App Control* on, it only opens signed apps and gives you no way to allow just this one.)
+2. Open `PoE2 Assistant.exe`. Windows may warn you that it doesn't know the app, because it has no paid signature: choose **More info → Run anyway**. (If your Windows 11 has *Smart App Control* on, it may block it, with no way to allow just this app.)
 3. The first time, it downloads what weighs the most: Path of Building and the voice (about 160 MB in English, 110 MB in Spanish). It only happens once.
 4. **Load your guide.** Paste the link of a [Maxroll](https://maxroll.gg/poe2/build-guides) guide, or a Path of Building link or code from anywhere. The loot filter can be made in the same window; then choose it in the game's options.
 5. **Connect your account**, so it can see what you're wearing. Right-click the assistant's icon, next to the clock, and choose **Connect my account...**. Path of Building opens: in *Import/Export Build*, press *Authorize with Path of Exile*, log in on the official website and close Path of Building. The game asks for this again every 7 days.

@@ -22,6 +22,8 @@ function Cerrar { Get-Process 'PoE2 Assistant' -ErrorAction SilentlyContinue | S
 function Preparada($en) { Espera { (Test-Path "$en\pob\lua51.dll") -and (Test-Path "$en\voz\piper\piper.exe") -and (Test-Path "$en\voz\voces\*.onnx") -and (Test-Path "$en\voz\voces\*.json") } 300 }
 function Version($en) { (Get-Content "$en\version.txt").Trim() }
 function Guias($orden, $entrada) { Push-Location $en; try { $entrada | & "$en\imfast\imfast.exe" guides $orden.Split(' ') | Out-String } finally { Pop-Location } }
+function Delante($programa) { [Microsoft.VisualBasic.Interaction]::AppActivate($programa.Id); Start-Sleep -Milliseconds 500 }
+function QuienVa { $p = 0; $null = [Prueba.Ventanas]::GetWindowThreadProcessId([Prueba.Ventanas]::GetForegroundWindow(), [ref]$p); $p }
 function Avisos { @((Texto "$en\datos\asistente.log") -split "`r?`n" | Where-Object { $_ -match '^\S+\s+> ' }) }
 function Anota($que) { [IO.File]::AppendAllText($registro, "$(Get-Date -Format 'yyyy/MM/dd HH:mm:ss') 1 1 $que`r`n") }
 # Hace algo y espera el aviso que tiene que salir.
@@ -34,7 +36,7 @@ function Avisa($que, [scriptblock]$hacer, $debe) {
 function Jugar($modo) {
     if (Test-Path "$en\datos\asistente.log") { Move-Item "$en\datos\asistente.log" "$en\datos\la vez anterior.log" } # solo cuentan los avisos de esta vez
     [IO.File]::WriteAllText($registro, ''); Anota '[DEBUG Client 1] Generating level 1 area "G1_1" with seed 1'
-    $juego = Start-Process "$t\juego\PathOfExile_prueba.exe" -PassThru
+    $juego = Start-Process "$t\juego\PathOfExile_prueba.exe" -PassThru; $null = $juego.WaitForInputIdle(5000); Start-Sleep -Milliseconds 500; Delante $juego
     Avisa "${modo}: se enciende con el juego y dice que falta la cuenta" { } "account isn't connected"
     Start-Sleep 1; Foto "$modo-jugando"
     $s = Espera { Get-ChildItem "$en\voz\dicho*.wav" -ErrorAction SilentlyContinue | Where-Object Length -gt 30000 } 15
@@ -42,10 +44,10 @@ function Jugar($modo) {
     Avisa "${modo}: entras a otra zona" { Anota '[DEBUG Client 1] Generating level 1 area "G1_2" with seed 1' } 'Clearfell'
     $n = (Avisos).Count; Anota '[INFO Client 1] : Tester (Ranger) is now level 2'; Start-Sleep 6
     Caso "${modo}: subes de nivel sin la cuenta y no inventa nada" ((Avisos).Count -eq $n) ((Avisos | Select-Object -Skip $n) -join ' / ')
+    Caso "${modo}: el juego sigue delante" ((QuienVa) -eq $juego.Id) "$((Get-Process -Id (QuienVa) -ErrorAction SilentlyContinue).ProcessName)"
     Avisa "${modo}: Ctrl+Alt+Q" { [Windows.Forms.SendKeys]::SendWait('^%q') } 'Clearfell'
     foreach ($k in 'w', 'e', 'r') { Avisa "${modo}: Ctrl+Alt+$($k.ToUpper())" { [Windows.Forms.SendKeys]::SendWait("^%$k") } "account isn't connected" }
     Avisa "${modo}: Ctrl+Alt+A" { [Windows.Forms.SendKeys]::SendWait('^%a') } 'shortcuts'
-    [Microsoft.VisualBasic.Interaction]::AppActivate($juego.Id); Start-Sleep -Milliseconds 500
     $objetos = @{ 'una moneda' = "Item Class: Stackable Currency`r`nRarity: Currency`r`nDivine Orb`r`n--------`r`nStack Size: 1/10`r`n"
                   'un unico sin identificar' = "Item Class: Belts`r`nRarity: Unique`r`nHeavy Belt`r`n--------`r`nItem Level: 60`r`n--------`r`nUnidentified`r`n"
                   'un casco' = "Item Class: Helmets`r`nRarity: Rare`r`nDoom Shell`r`nRusted Greathelm`r`n--------`r`nItem Level: 12`r`n--------`r`n+30 to maximum Life`r`n+20% to Fire Resistance`r`n" }
@@ -54,9 +56,8 @@ function Jugar($modo) {
         Avisa "${modo}: copias en el juego $o" { [Windows.Forms.SendKeys]::SendWait('^c') } 'Worth|worth|Identify|Not for|calculate|Keep|connected'
     }
     Foto "$modo-objeto"
-    $otro = Start-Process "$t\juego\otro.exe" 'Otro' -PassThru; $null = $otro.WaitForInputIdle(5000); Start-Sleep 1
-    [Microsoft.VisualBasic.Interaction]::AppActivate($otro.Id); Start-Sleep -Milliseconds 500; $juego.Refresh()
-    $n = (Avisos).Count; $bien = [Prueba.Ventanas]::GetForegroundWindow() -ne $juego.MainWindowHandle; $dato = ''
+    $otro = Start-Process "$t\juego\otro.exe" 'Otro' -PassThru; $null = $otro.WaitForInputIdle(5000); Start-Sleep 1; Delante $otro
+    $n = (Avisos).Count; $bien = (QuienVa) -eq $otro.Id; $dato = ''
     foreach ($i in 1..5) { try { Set-Clipboard "text $i" } catch { $bien = $false; $dato = "$_" }; Start-Sleep -Milliseconds 300 }
     Caso "${modo}: no estorba cuando otro programa copia, ni contesta si no es un objeto" ($bien -and (Avisos).Count -eq $n) $dato
     Avisa "${modo}: copias un objeto desde otro programa" { Set-Clipboard $objetos['una moneda'] } 'Worth|worth'
@@ -66,7 +67,7 @@ function Jugar($modo) {
     Caso "${modo}: en otro programa AltGr+Q escribe la arroba" ($s -and (Avisos).Count -eq $n) ((Texto "$t\juego\escrito.txt") -replace "`r?`n", ' | ')
     Foto "$modo-otro"
     Avisa "${modo}: y los demas atajos siguen" { [Windows.Forms.SendKeys]::SendWait('^%w') } "account isn't connected"
-    Stop-Process -Id $otro.Id; Start-Sleep -Milliseconds 500; [Microsoft.VisualBasic.Interaction]::AppActivate($juego.Id); Start-Sleep -Milliseconds 500
+    Stop-Process -Id $otro.Id; Start-Sleep -Milliseconds 500; Delante $juego
     Avisa "${modo}: de vuelta en el juego, Ctrl+Alt+Q contesta" { [Windows.Forms.SendKeys]::SendWait('^%q') } 'Clearfell'
     Remove-Item "$t\juego\escrito.txt" -ErrorAction SilentlyContinue
     Caso "${modo}: sin errores" ((Texto "$en\datos\asistente.log") -notmatch 'Traceback|panicked|Something went wrong|Error:') ''
@@ -111,7 +112,7 @@ class Juego : Form
 }
 '@
 Copy-Item "$t\juego\PathOfExile_prueba.exe" "$t\juego\otro.exe"
-Add-Type -Namespace Prueba -Name Ventanas -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern void keybd_event(byte tecla, byte codigo, uint como, UIntPtr extra);'
+Add-Type -Namespace Prueba -Name Ventanas -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint proceso); [DllImport("user32.dll")] public static extern void keybd_event(byte tecla, byte codigo, uint como, UIntPtr extra);'
 "$([Environment]::OSVersion.VersionString), idioma $((Get-UICulture).Name)"
 
 if ($env:TAG) {
