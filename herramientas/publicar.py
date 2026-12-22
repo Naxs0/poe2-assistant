@@ -200,6 +200,9 @@ def main():
                             f"[latest release]({CASA}/releases/latest).\n\nThey are [Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) as published by its authors "
                             "(MIT license, included), without the drawings and with its own updater switched off: here it only does the math."], check=True)
         subprocess.run(["gh", "release", "upload", "parts", *grandes, "-R", CASA], check=True)
+    previa = subprocess.run(["gh", "release", "view", "v" + version, "-R", CASA, "--json", "isPrerelease"], capture_output=True, text=True)
+    if previa.returncode == 0 and json.loads(previa.stdout)["isPrerelease"]:  # no paso la prueba la otra vez, asi que nadie la tiene: esta ocupa su lugar
+        subprocess.run(["gh", "release", "delete", "v" + version, "-R", CASA, "--yes", "--cleanup-tag"], check=True)
     notas = os.path.join(RAIZ, "notas", f"v{version}.md")
     subprocess.run(["gh", "release", "create", "v" + version, os.path.join(a.salida, PROGRAMA), os.path.join(a.salida, "update.txt"), "-R", CASA, "--title", "v" + version, "--prerelease",
                     "--target", git("rev-parse", "HEAD"), *(["--notes-file", notas] if os.path.exists(notas) else ["--generate-notes"])], check=True)

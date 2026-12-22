@@ -34,15 +34,20 @@ pub struct Shot {
     pub area: Area,
 }
 
-/// Where the game is, if it is in front.
-pub fn game_window() -> Option<Area> {
+/// The window of the game, if it is in front.
+pub fn game_in_front() -> Option<HWND> {
     unsafe {
         let h = GetForegroundWindow();
         let mut t = [0u16; 64];
         let n = GetWindowTextW(h, &mut t) as usize;
-        if String::from_utf16_lossy(&t[..n]) != "Path of Exile 2" {
-            return None;
-        }
+        (String::from_utf16_lossy(&t[..n]) == "Path of Exile 2").then_some(h)
+    }
+}
+
+/// Where the game is, if it is in front.
+pub fn game_window() -> Option<Area> {
+    let h = game_in_front()?;
+    unsafe {
         let (mut r, mut p) = (RECT::default(), POINT::default());
         GetClientRect(h, &mut r).ok()?;
         let _ = ClientToScreen(h, &mut p);

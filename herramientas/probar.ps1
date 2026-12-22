@@ -7,7 +7,7 @@ $t = $env:RUNNER_TEMP; if (-not $t) { throw 'Esto es para GitHub' }
 $casa = 'https://github.com/Naxs0/poe2-assistant/releases'; $ultima = "$casa/latest/download"; $esta = if ($env:TAG) { "$casa/download/$env:TAG" } else { $ultima }
 $fotos = "$t\fotos"; $registro = "$t\juego\logs\Client.txt"; $script:mal = 0
 New-Item -ItemType Directory -Force $fotos, "$t\juego\logs", "$([Environment]::GetFolderPath('MyDocuments'))\My Games\Path of Exile 2" | Out-Null
-Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms, Microsoft.VisualBasic
 
 function Caso($que, $bien, $dato) { if (-not $bien) { $script:mal++ }; Write-Host ('{0} {1}  {2}' -f $(if ($bien) { 'BIEN' } else { 'MAL ' }), $que, $dato) }
 function Espera([scriptblock]$que, [int]$segundos) { $r = [Diagnostics.Stopwatch]::StartNew(); while ($r.Elapsed.TotalSeconds -lt $segundos) { if (& $que) { return [Math]::Max(0.1, [Math]::Round($r.Elapsed.TotalSeconds, 1)) }; Start-Sleep -Milliseconds 200 } }
@@ -42,14 +42,43 @@ function Jugar($modo) {
     Avisa "${modo}: Ctrl+Alt+Q" { [Windows.Forms.SendKeys]::SendWait('^%q') } 'Clearfell'
     foreach ($k in 'w', 'e', 'r') { Avisa "${modo}: Ctrl+Alt+$($k.ToUpper())" { [Windows.Forms.SendKeys]::SendWait("^%$k") } "account isn't connected" }
     Avisa "${modo}: Ctrl+Alt+A" { [Windows.Forms.SendKeys]::SendWait('^%a') } 'shortcuts'
-    Avisa "${modo}: copias un objeto" { Set-Clipboard "Item Class: Stackable Currency`r`nRarity: Currency`r`nDivine Orb`r`n--------`r`nStack Size: 1/10`r`n--------`r`nRandomises the values of the random modifiers on an item`r`n" } 'Divine Orb|Worth|exalts'
+    [Microsoft.VisualBasic.Interaction]::AppActivate($juego.Id); Start-Sleep -Milliseconds 500
+    $objetos = @{ 'una moneda' = "Item Class: Stackable Currency`r`nRarity: Currency`r`nDivine Orb`r`n--------`r`nStack Size: 1/10`r`n"
+                  'un unico sin identificar' = "Item Class: Belts`r`nRarity: Unique`r`nHeavy Belt`r`n--------`r`nItem Level: 60`r`n--------`r`nUnidentified`r`n"
+                  'un casco' = "Item Class: Helmets`r`nRarity: Rare`r`nDoom Shell`r`nRusted Greathelm`r`n--------`r`nItem Level: 12`r`n--------`r`n+30 to maximum Life`r`n+20% to Fire Resistance`r`n" }
+    foreach ($o in $objetos.Keys) {
+        [IO.File]::WriteAllText("$t\juego\objeto.txt", $objetos[$o])
+        Avisa "${modo}: copias en el juego $o" { [Windows.Forms.SendKeys]::SendWait('^c') } 'Worth|worth|Identify|Not for|calculate|Keep|connected'
+    }
     Foto "$modo-objeto"
+    [Microsoft.VisualBasic.Interaction]::AppActivate($PID)
+    foreach ($i in 1..3) { try { Set-Clipboard "text $i"; $bien = $true } catch { $bien = $false; break }; Start-Sleep -Milliseconds 300 }
+    Caso "${modo}: no estorba cuando otro programa copia" $bien ''
+    Avisa "${modo}: copias un objeto desde otro programa" { Set-Clipboard $objetos['una moneda'] } 'Worth|worth'
     Caso "${modo}: sin errores" ((Texto "$en\datos\asistente.log") -notmatch 'Traceback|panicked|Something went wrong|Error:') ''
     Stop-Process -Id $juego.Id
     Caso "${modo}: se apaga con el juego" (Espera { -not (Get-CimInstance Win32_Process -Filter "Name='imfast.exe' or Name='python.exe'" | Where-Object CommandLine -match '--app') } 45) ''
 }
 
-Add-Type -OutputAssembly "$t\juego\PathOfExile_prueba.exe" -OutputType WindowsApplication -TypeDefinition 'class Juego { static void Main() { System.Threading.Thread.Sleep(600000); } }'
+# el juego de mentira: una ventana con su nombre que, con Ctrl+C, copia el objeto que haya en objeto.txt
+Add-Type -OutputAssembly "$t\juego\PathOfExile_prueba.exe" -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
+using System; using System.IO; using System.Runtime.InteropServices; using System.Windows.Forms;
+class Juego : Form
+{
+    [DllImport("user32.dll")] static extern bool OpenClipboard(IntPtr h);
+    [DllImport("user32.dll")] static extern bool EmptyClipboard();
+    [DllImport("user32.dll")] static extern IntPtr SetClipboardData(uint formato, IntPtr datos);
+    [DllImport("user32.dll")] static extern bool CloseClipboard();
+    Juego() { Text = "Path of Exile 2"; ClientSize = new System.Drawing.Size(1000, 640); StartPosition = FormStartPosition.CenterScreen; BackColor = System.Drawing.Color.Black; KeyPreview = true; }
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!e.Control || e.KeyCode != Keys.C || !OpenClipboard(Handle)) return;
+        EmptyClipboard(); SetClipboardData(13, Marshal.StringToHGlobalUni(File.ReadAllText(Path.Combine(Application.StartupPath, "objeto.txt")))); CloseClipboard();
+    }
+    [STAThread] static void Main() { Application.Run(new Juego()); }
+}
+'@
 "$([Environment]::OSVersion.VersionString), idioma $((Get-UICulture).Name)"
 
 if ($env:TAG) {
@@ -84,6 +113,12 @@ $c = Get-Content "$en\config.json" -Raw -Encoding UTF8 | ConvertFrom-Json; $c.mo
 $null = Abrir $en $esta; Start-Sleep 3
 Jugar 'Normal'
 Cerrar
+# la pantalla para conectar la cuenta, como la abre el menu
+$app = [Reflection.Assembly]::LoadFile("$en\PoE2 Assistant.exe").GetType('App').GetMethod('EnEsaPantalla', [Reflection.BindingFlags]'NonPublic, Static')
+$null = $app.Invoke($null, @("$en\pob", 'Connect my account'))
+$p = Start-Process "$en\pob\Path of Building-PoE2.exe" -WorkingDirectory "$en\pob" -PassThru; Start-Sleep 20; Foto 'conectar'
+Caso 'Path of Building abre para conectar la cuenta' (-not $p.HasExited) ''
+if (-not $p.HasExited) { Stop-Process -Id $p.Id }
 Get-ChildItem "$en\datos\*.log", "$en\datos\actualizar\*.log" -ErrorAction SilentlyContinue | ForEach-Object { "---- $($_.Name)"; (Texto $_.FullName) -split "`r?`n" | Where-Object { $_ -notmatch 'not found\.\.\.|^missing node' } }
 "$script:mal fallos"
 exit $script:mal

@@ -58,7 +58,7 @@ Lee:
 
 - **tu personaje** (equipo, gemas y pasivas), con tu permiso y por el inicio de sesión oficial;
 - **el registro del juego** (`Client.txt`), para saber en qué zona estás y tu nivel;
-- **el objeto que copias** con `Ctrl+C` en el juego;
+- **el texto que copias** mientras el juego está abierto: si es un objeto, te contesta; si no, lo ignora y no lo guarda;
 - **una imagen del juego**, solo cuando aprietas `Ctrl+Alt+W` o `Ctrl+Alt+E`, para encontrar el lugar que tiene que marcar. Se mira en tu PC y no se guarda.
 
 No aprieta teclas ni hace clic por ti, no lee la memoria del juego y no cambia sus archivos. Lo único que agrega es tu filtro de botín, en la carpeta que el juego tiene para los filtros.

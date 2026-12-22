@@ -58,11 +58,17 @@ def foto(x, y, w, h):
         u.ReleaseDC(None, dc)
 
 
-def ventana_juego():
-    """(x, y, ancho, alto) del juego si esta delante; si no, None."""
+def juego_delante():
+    """La ventana del juego, si esta delante; si no, None."""
     h, t = u.GetForegroundWindow(), ctypes.create_unicode_buffer(64)
     u.GetWindowTextW(h, t, 64)
-    if t.value != "Path of Exile 2":
+    return h if t.value == "Path of Exile 2" else None
+
+
+def ventana_juego():
+    """(x, y, ancho, alto) del juego si esta delante; si no, None."""
+    h = juego_delante()
+    if not h:
         return None
     r, p = wintypes.RECT(), wintypes.POINT(0, 0)
     u.GetClientRect(h, ctypes.byref(r))

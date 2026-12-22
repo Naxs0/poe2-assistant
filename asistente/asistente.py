@@ -834,6 +834,7 @@ def main():
     for f in (a.trabajar, a.atender, a.vigilar):
         threading.Thread(target=f, daemon=True).start()
     sec, libre, ultimo = u.GetClipboardSequenceNumber(), 0.0, None
+    cambio = (sec, 0.0)
     ruta_guia = os.path.join(nucleo.AQUI, "datos", "guia.json")
     guia_de = os.path.getmtime(ruta_guia)
 
@@ -850,7 +851,7 @@ def main():
         marcar()
 
     def paso():
-        nonlocal sec, libre, ultimo, guia_de
+        nonlocal sec, libre, ultimo, guia_de, cambio
         try:
             if os.path.getmtime(ruta_guia) != guia_de:  # cambiaste la guia en la aplicacion
                 guia_de, libre = os.path.getmtime(ruta_guia), 0.0
@@ -858,7 +859,10 @@ def main():
         except OSError:
             pass
         n = u.GetClipboardSequenceNumber()
-        if n != sec:
+        if n != cambio[0]:
+            cambio = (n, time.monotonic())
+        # el juego deja su texto de una vez; otro programa puede estar escribiendo el suyo todavia, y leerlo en ese momento lo haria fallar
+        if n != sec and (mira and mira.juego_delante() or time.monotonic() - cambio[1] > 0.15):
             t = portapapeles()
             if t is not None:  # si estaba ocupado, reintenta en la proxima vuelta
                 sec = n

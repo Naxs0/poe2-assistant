@@ -58,7 +58,7 @@ It reads:
 
 - **your character** (gear, gems and passives), with your permission and through the official login;
 - **the game's log** (`Client.txt`), to know your area and your level;
-- **the item you copy** with `Ctrl+C` in the game;
+- **the text you copy** while the game is open: if it's an item, it answers; if it isn't, it ignores it and doesn't keep it;
 - **one picture of the game**, only when you press `Ctrl+Alt+W` or `Ctrl+Alt+E`, to find the spot to mark. It is looked at on your PC and it isn't kept.
 
 It doesn't press keys or click for you, it doesn't read the game's memory, and it doesn't change the game's files. The only thing it adds is your loot filter, in the game's folder for filters.

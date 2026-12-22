@@ -321,7 +321,7 @@ pub fn run(app: Arc<App>) {
             match (m.hwnd == main, m.message) {
                 (true, QUIT) => break,
                 (true, WAKE) => ui.wake(),
-                (true, WM_CLIPBOARDUPDATE) => ui.copied(),
+                (true, WM_CLIPBOARDUPDATE) => ui.clipboard_changed(),
                 (true, WM_TIMER) => ui.tick(m.wParam.0),
                 _ => {
                     DispatchMessageW(&m);
@@ -378,6 +378,14 @@ impl Ui {
                 self.copied();
             }
             _ => {}
+        }
+    }
+
+    /// The game leaves its text all at once. Another program can still be writing its own, and reading it at that moment would make it fail.
+    fn clipboard_changed(&mut self) {
+        match crate::picture::game_in_front() {
+            Some(_) => self.copied(),
+            None => self.timer(timer::CLIPBOARD, 150),
         }
     }
 
