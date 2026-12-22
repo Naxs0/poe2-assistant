@@ -32,6 +32,7 @@ function Avisa($que, [scriptblock]$hacer, $debe) {
     Caso $que ($s -and $dijo -match $debe) "$s s; $dijo"
 }
 function Jugar($modo) {
+    if (Test-Path "$en\datos\asistente.log") { Move-Item "$en\datos\asistente.log" "$en\datos\la vez anterior.log" } # solo cuentan los avisos de esta vez
     [IO.File]::WriteAllText($registro, ''); Anota '[DEBUG Client 1] Generating level 1 area "G1_1" with seed 1'
     $juego = Start-Process "$t\juego\PathOfExile_prueba.exe" -PassThru
     Avisa "${modo}: se enciende con el juego y dice que falta la cuenta" { } "account isn't connected"
