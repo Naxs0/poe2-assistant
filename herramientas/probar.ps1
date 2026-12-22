@@ -37,6 +37,8 @@ function Jugar($modo) {
     $juego = Start-Process "$t\juego\PathOfExile_prueba.exe" -PassThru
     Avisa "${modo}: se enciende con el juego y dice que falta la cuenta" { } "account isn't connected"
     Start-Sleep 1; Foto "$modo-jugando"
+    $s = Espera { Get-ChildItem "$en\voz\dicho*.wav" -ErrorAction SilentlyContinue | Where-Object Length -gt 30000 } 15
+    Caso "${modo}: lo dice con la voz natural" ($s -and (Texto "$en\datos\asistente.log") -notmatch 'Voz natural no disponible') "$s s"
     Avisa "${modo}: entras a otra zona" { Anota '[DEBUG Client 1] Generating level 1 area "G1_2" with seed 1' } 'Clearfell'
     $n = (Avisos).Count; Anota '[INFO Client 1] : Tester (Ranger) is now level 2'; Start-Sleep 6
     Caso "${modo}: subes de nivel sin la cuenta y no inventa nada" ((Avisos).Count -eq $n) ((Avisos | Select-Object -Skip $n) -join ' / ')
@@ -58,13 +60,19 @@ function Jugar($modo) {
     foreach ($i in 1..5) { try { Set-Clipboard "text $i" } catch { $bien = $false; $dato = "$_" }; Start-Sleep -Milliseconds 300 }
     Caso "${modo}: no estorba cuando otro programa copia, ni contesta si no es un objeto" ($bien -and (Avisos).Count -eq $n) $dato
     Avisa "${modo}: copias un objeto desde otro programa" { Set-Clipboard $objetos['una moneda'] } 'Worth|worth'
-    Stop-Process -Id $otro.Id
+    $n = (Avisos).Count; [Windows.Forms.SendKeys]::SendWait('^%q'); $s = Espera { (Texto "$t\juego\escrito.txt") -eq '@' } 5
+    Caso "${modo}: en otro programa AltGr+Q escribe la arroba" ($s -and (Avisos).Count -eq $n) "escrito: $(Texto "$t\juego\escrito.txt")"
+    Avisa "${modo}: y los demas atajos siguen" { [Windows.Forms.SendKeys]::SendWait('^%w') } "account isn't connected"
+    Stop-Process -Id $otro.Id; Start-Sleep -Milliseconds 500; [Microsoft.VisualBasic.Interaction]::AppActivate($juego.Id); Start-Sleep -Milliseconds 500
+    Avisa "${modo}: de vuelta en el juego, Ctrl+Alt+Q contesta" { [Windows.Forms.SendKeys]::SendWait('^%q') } 'Clearfell'
+    Remove-Item "$t\juego\escrito.txt" -ErrorAction SilentlyContinue
     Caso "${modo}: sin errores" ((Texto "$en\datos\asistente.log") -notmatch 'Traceback|panicked|Something went wrong|Error:') ''
     Stop-Process -Id $juego.Id
     Caso "${modo}: se apaga con el juego" (Espera { -not (Get-CimInstance Win32_Process -Filter "Name='imfast.exe' or Name='python.exe'" | Where-Object CommandLine -match '--app') } 45) ''
 }
 
-# el juego de mentira: una ventana con su nombre que, con Ctrl+C, copia el objeto que haya en objeto.txt
+# el juego de mentira: una ventana con su nombre que, con Ctrl+C, copia el objeto que haya en objeto.txt. Con otro nombre, un programa donde escribir.
+# Los dos usan el teclado latinoamericano, donde la arroba es AltGr+Q, que para Windows es lo mismo que Ctrl+Alt+Q
 Add-Type -OutputAssembly "$t\juego\PathOfExile_prueba.exe" -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
 using System; using System.IO; using System.Runtime.InteropServices; using System.Windows.Forms;
 class Juego : Form
@@ -73,6 +81,7 @@ class Juego : Form
     [DllImport("user32.dll")] static extern bool EmptyClipboard();
     [DllImport("user32.dll")] static extern IntPtr SetClipboardData(uint formato, IntPtr datos);
     [DllImport("user32.dll")] static extern bool CloseClipboard();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadKeyboardLayout(string cual, uint como);
     Juego() { Text = "Path of Exile 2"; ClientSize = new System.Drawing.Size(1000, 640); StartPosition = FormStartPosition.CenterScreen; BackColor = System.Drawing.Color.Black; KeyPreview = true; }
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -80,10 +89,22 @@ class Juego : Form
         if (!e.Control || e.KeyCode != Keys.C || !OpenClipboard(Handle)) return;
         EmptyClipboard(); SetClipboardData(13, Marshal.StringToHGlobalUni(File.ReadAllText(Path.Combine(Application.StartupPath, "objeto.txt")))); CloseClipboard();
     }
-    [STAThread] static void Main(string[] nombre) { var j = new Juego(); if (nombre.Length > 0) j.Text = nombre[0]; Application.Run(j); }
+    [STAThread] static void Main(string[] nombre)
+    {
+        LoadKeyboardLayout("0000080A", 1);
+        var j = new Juego();
+        if (nombre.Length > 0)
+        {
+            j.Text = nombre[0];
+            var t = new TextBox { Dock = DockStyle.Bottom };
+            t.TextChanged += delegate { File.WriteAllText(Path.Combine(Application.StartupPath, "escrito.txt"), t.Text); };
+            j.Controls.Add(t); j.ActiveControl = t;
+        }
+        Application.Run(j);
+    }
 }
 '@
-Copy-Item "$t\juego\PathOfExile_prueba.exe" "$t\juego\otro.exe" # y con otro nombre, un programa cualquiera
+Copy-Item "$t\juego\PathOfExile_prueba.exe" "$t\juego\otro.exe"
 Add-Type -Namespace Prueba -Name Ventanas -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
 "$([Environment]::OSVersion.VersionString), idioma $((Get-UICulture).Name)"
 
@@ -96,7 +117,8 @@ if ($env:TAG) {
     Cerrar
 }
 
-$en = "$t\PoE2 Assistant"; Instalar $esta $en; $env:PATH += ";$en\pob"
+# en una carpeta con tildes y otras letras, como la de quien se llama Jose con tilde (con numeros, porque PowerShell lee mal las letras de este archivo)
+$en = "$t\Jos$([char]0xE9) $([char]0x65E5)$([char]0x672C)\PoE2 Assistant"; $null = New-Item -ItemType Directory -Force (Split-Path $en); Instalar $esta $en; $env:PATH += ";$en\pob"
 "Version $(Version $en)"
 $app = Abrir $en $esta; Start-Sleep 2; Foto '1-preparando'
 $s = Preparada $en; Start-Sleep 5; Foto '2-lista'
@@ -107,9 +129,6 @@ $r = Guias 'cargar -' $Guia
 Caso 'carga la primera guia desde su enlace' ($r -match '(?m)^LISTO') (($r.Trim() -split "`n")[-1])
 $r = Guias 'filtro' ''
 Caso 'crea el filtro' ($r -match '(?m)^LISTO') (($r.Trim() -split "`n")[-1])
-$voz = (Get-ChildItem "$en\voz\voces\*.onnx")[0].FullName
-cmd /c "echo The assistant is ready.| ""$en\voz\piper\piper.exe"" -m ""$voz"" -f ""$t\voz.wav"" 2>nul" | Out-Null
-Caso 'la voz habla' ((Test-Path "$t\voz.wav") -and (Get-Item "$t\voz.wav").Length -gt 30000) ''
 Jugar "I'mFast"
 Caso 'y sigue lista para la proxima' (-not $app.HasExited) ''
 Cerrar

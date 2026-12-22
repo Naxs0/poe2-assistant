@@ -717,8 +717,16 @@ class Tecla
 // Windows avisa cuando los pulsas; no se lee el teclado ni se envian teclas a ningun programa.
 class Atajos : NativeWindow, IDisposable
 {
+    delegate void Cambio(IntPtr gancho, uint que, IntPtr ventana, int objeto, int hijo, uint hilo, uint cuando);
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint tecla);
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint desde, uint hasta, IntPtr modulo, Cambio f, uint proceso, uint hilo, uint modo);
+    [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr gancho);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder t, int n);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr proceso);
+    [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint hilo);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ToUnicodeEx(uint tecla, uint codigo, byte[] estado, StringBuilder t, int n, uint modo, IntPtr teclado);
     public static readonly string[] Ordenes = { "ahora", "puntos", "gemas", "resumen", "ayuda", "repetir", "silencio" };
     public static readonly string[] Titulos = { "¿Qué hago ahora?", "¿Dónde pongo mi punto?", "¿Qué habilidades pongo?", "¿Cómo voy?", "Ver todos los atajos", "Repetir el último aviso", "Callar o activar la voz" };
     public static readonly string[] Letras = { "Ctrl+Alt+Q", "Ctrl+Alt+W", "Ctrl+Alt+E", "Ctrl+Alt+R", "Ctrl+Alt+A", "Ctrl+Alt+S", "Ctrl+Alt+D" };
@@ -727,12 +735,17 @@ class Atajos : NativeWindow, IDisposable
     public readonly Tecla[] Teclas = new Tecla[7];
     readonly Action<string> accion;
     readonly string ruta;
+    readonly bool[] puestos = new bool[7];
+    readonly Cambio alCambiar; // guardado aqui, para que .NET no lo borre mientras Windows lo usa
+    readonly IntPtr gancho;
     bool activos;
 
     public Atajos(string ruta, Action<string> a)
     {
         this.ruta = ruta; accion = a;
         CreateHandle(new CreateParams());
+        alCambiar = delegate(IntPtr g, uint que, IntPtr ventana, int o, int h, uint hilo, uint t) { Poner(ventana); };
+        gancho = SetWinEventHook(3, 3, IntPtr.Zero, alCambiar, 0, 0, 0); // cada vez que otra ventana pasa adelante
         for (int i = 0; i < 7; i++) Teclas[i] = Tecla.Leer(Letras[i]);
         if (File.Exists(ruta))
             foreach (string l in File.ReadAllLines(ruta, Encoding.UTF8))
@@ -750,13 +763,36 @@ class Atajos : NativeWindow, IDisposable
     }
     public string Activar(bool si)
     {
-        string ocupados = "";
-        if (si == activos) return ocupados;
-        for (int i = 0; i < 7; i++)
-            if (!si) UnregisterHotKey(Handle, i + 1);
-            else if (!Teclas[i].Vacia && !RegisterHotKey(Handle, i + 1, 0x4000 | Teclas[i].Mod, (uint)Teclas[i].Cual)) ocupados += " " + Teclas[i];
         activos = si;
+        return Poner(GetForegroundWindow());
+    }
+    // Para Windows, AltGr es lo mismo que Ctrl+Alt, y en muchos teclados AltGr+Q escribe la arroba. Fuera del juego, los atajos que escriben algo se sueltan.
+    string Poner(IntPtr delante)
+    {
+        var nombre = new StringBuilder(64);
+        GetWindowText(delante, nombre, 64);
+        bool juego = nombre.ToString() == "Path of Exile 2";
+        IntPtr teclado = GetKeyboardLayout(GetWindowThreadProcessId(delante, IntPtr.Zero));
+        string ocupados = "";
+        for (int i = 0; i < 7; i++)
+        {
+            bool debe = activos && !Teclas[i].Vacia && (juego || !Escribe(Teclas[i], teclado));
+            if (debe == puestos[i]) continue;
+            if (!debe) UnregisterHotKey(Handle, i + 1);
+            else if (!RegisterHotKey(Handle, i + 1, 0x4000 | Teclas[i].Mod, (uint)Teclas[i].Cual)) { ocupados += " " + Teclas[i]; continue; }
+            puestos[i] = debe;
+        }
         return ocupados;
+    }
+    static bool Escribe(Tecla t, IntPtr teclado)
+    {
+        if ((t.Mod & 3) != 3) return false;
+        var estado = new byte[256];
+        estado[0x11] = estado[0x12] = 0x80;
+        if ((t.Mod & 4) != 0) estado[0x10] = 0x80;
+        var letra = new StringBuilder(8);
+        int n = ToUnicodeEx((uint)t.Cual, 0, estado, letra, 8, 4, teclado); // 4: solo pregunta, no escribe nada
+        return n < 0 || n > 0 && letra.Length > 0 && letra[0] > 32;
     }
     protected override void WndProc(ref Message m)
     {
@@ -764,7 +800,7 @@ class Atajos : NativeWindow, IDisposable
         if (m.Msg == 0x312 && n >= 1 && n <= 7) accion(Ordenes[n - 1]);
         base.WndProc(ref m);
     }
-    public void Dispose() { Activar(false); DestroyHandle(); }
+    public void Dispose() { UnhookWinEvent(gancho); Activar(false); DestroyHandle(); }
 }
 
 // Avisa cuando tocas algo (clic, arrastre, rueda o tecla), para quitar a tiempo las marcas doradas sin volver a mirar la pantalla.

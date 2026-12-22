@@ -13,7 +13,6 @@ import queue
 import re
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 import tkinter as tk
@@ -144,7 +143,7 @@ class VozNatural:
     """Piper: voz neuronal que corre en este PC, sin internet."""
     CARPETA = os.path.join(nucleo.AQUI, "voz")
     RITMO = ["--noise_scale", "0.5", "--noise_w", "0.55", "--length_scale", "1.04", "--sentence_silence", "0.28"]  # ritmo mas parejo que el de fabrica
-    ARCHIVOS = [os.path.join(tempfile.gettempdir(), f"asistente-poe2-voz-{i}.wav") for i in (0, 1)]
+    ARCHIVOS = [os.path.join(nucleo.AQUI, "voz", f"dicho-{i}.wav") for i in (0, 1)]
 
     @classmethod
     def modelo(cls, nombre):
@@ -156,8 +155,9 @@ class VozNatural:
 
     def __init__(self, modelo):
         exe = os.path.join(self.CARPETA, "piper", "piper.exe")
-        self.p = subprocess.Popen([exe, "-q", "-m", modelo, "--json-input", *self.RITMO], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL, cwd=os.path.dirname(exe), creationflags=subprocess.CREATE_NO_WINDOW)
+        # Piper no abre carpetas con tildes u otras letras (C:\Users\José): todo se le da contado desde la suya
+        self.p = subprocess.Popen([exe, "-q", "--espeak_data", "espeak-ng-data", "-m", "../voces/" + os.path.basename(modelo), "--json-input", *self.RITMO],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=os.path.dirname(exe), creationflags=subprocess.CREATE_NO_WINDOW)
         self.n, self.cola, self.cerrada = 0, queue.Queue(), False
         threading.Thread(target=self._hablar, daemon=True).start()
 
@@ -177,7 +177,7 @@ class VozNatural:
             f = self.ARCHIVOS[self.n]
             try:
                 winsound.PlaySound(None, 0)
-                self.p.stdin.write((json.dumps({"text": t, "output_file": f}, ensure_ascii=False) + "\n").encode("utf-8"))
+                self.p.stdin.write((json.dumps({"text": t, "output_file": "../" + os.path.basename(f)}, ensure_ascii=False) + "\n").encode("utf-8"))
                 self.p.stdin.flush()
                 if not self.p.stdout.readline():
                     raise OSError("Piper se cerro")

@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 use std::f64::consts::PI;
 use std::io::{BufRead, BufReader, Error, Write};
 use std::os::windows::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
@@ -189,9 +189,10 @@ impl Natural {
         let mut settings = model.clone().into_os_string();
         settings.push(".json");
         let hz = data::read_json(settings.as_ref()).map(|j| j["audio"].int("sample_rate")).filter(|h| *h > 0).unwrap_or(22050) as u32;
+        // Piper can't open folders with accents or other letters (C:\Users\José): everything is given to it counted from its own
         let mut child = Command::new(folder.join("piper.exe"))
-            .args(["-q", "-m"])
-            .arg(model)
+            .args(["-q", "--espeak_data", "espeak-ng-data", "-m"])
+            .arg(Path::new("../voces").join(model.file_name().unwrap_or_default()))
             .arg("--json-input")
             .args(PACE)
             .current_dir(&folder)
@@ -201,7 +202,7 @@ impl Natural {
             .creation_flags(NO_WINDOW)
             .spawn()?;
         let (orders, answers) = (child.stdin.take().unwrap(), BufReader::new(child.stdout.take().unwrap()));
-        Ok(Natural { child, orders, answers, hz, file: std::env::temp_dir().join("asistente-poe2-voz.wav") })
+        Ok(Natural { child, orders, answers, hz, file: data::path("voz/dicho.wav") })
     }
 
     /// `newer`: whether there is something newer to say; then the rest of this is not said.
@@ -228,7 +229,7 @@ impl Natural {
     }
 
     fn make(&mut self, text: &str) -> std::io::Result<Vec<i16>> {
-        writeln!(self.orders, "{}", serde_json::json!({"text": text, "output_file": self.file}))?;
+        writeln!(self.orders, "{}", serde_json::json!({"text": text, "output_file": "../dicho.wav"}))?;
         self.orders.flush()?;
         if self.answers.read_until(b'\n', &mut vec![])? == 0 {
             return Err(Error::other("Piper se cerro"));

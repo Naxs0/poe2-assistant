@@ -41,12 +41,15 @@ Solo aconseja: nunca juega por ti.
 | `Ctrl+Alt+S` | Repetir el último aviso |
 | `Ctrl+Alt+D` | Callar o activar la voz |
 
+En los teclados donde `AltGr+Q` escribe la @, la sigue escribiendo en cualquier otro programa; si también la necesitas en el chat del juego, cambia ese atajo.
+
 Todos se pueden cambiar en el menú del icono. Ahí también eliges qué avisos quieres, la voz y su volumen, el idioma, y dónde salen los avisos y qué tan transparentes son.
 
 ## Conviene saber
 
 - **El juego tiene que estar en español o en inglés.** El asistente sigue el idioma del juego.
 - **¿No ves los avisos encima del juego?** En las opciones del juego, pon la pantalla en ventana a tamaño completo (*Windowed Fullscreen*).
+- **Tamaño de la pantalla.** Está hecho para 1920×1080 o más. En pantallas más chicas puede no leer algún nombre mientras tallas gemas. Si en la tuya una marca sale corrida, [dime](https://github.com/Naxs0/poe2-assistant/issues) tu resolución.
 - **Dos modos.** *I'mFast*, hecho en Rust, es con el que empieza: más rápido y liviano. *Normal* es el original, hecho en Python, y contesta lo mismo; necesita [Python 3](https://www.python.org/downloads/) con `pip install numpy scipy pillow`. Se cambia de uno a otro en el menú.
 - **Se actualiza sola** al abrirla, sin preguntar y sin molestar. Solo te avisa cuando hay algo grande y nuevo. Cada actualización va firmada y, si una versión no arranca, vuelve sola la anterior. Se puede apagar en el menú.
 - **No es perfecta.** El daño y el aguante son estimaciones de Path of Building, y las guías no siempre están completas. Si te dice algo mal, [cuéntame](https://github.com/Naxs0/poe2-assistant/issues) qué dijo y qué debía decir.
