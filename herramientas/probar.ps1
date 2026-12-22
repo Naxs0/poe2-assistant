@@ -114,7 +114,8 @@ Caso 'y sigue lista para la proxima' (-not $app.HasExited) ''
 Cerrar
 
 python -m pip install --quiet --disable-pip-version-check numpy scipy pillow
-$c = Get-Content "$en\config.json" -Raw -Encoding UTF8 | ConvertFrom-Json; $c.modo = 'normal'; [IO.File]::WriteAllText("$en\config.json", ($c | ConvertTo-Json -Depth 9))
+$c = Texto "$en\config.json"; if ($c -notmatch '"modo"\s*:\s*"imfast"') { throw "No esta en I'mFast: $c" }
+[IO.File]::WriteAllText("$en\config.json", ($c -replace '("modo"\s*:\s*)"imfast"', '$1"normal"'))
 $null = Abrir $en $esta; Start-Sleep 3
 Jugar 'Normal'
 Cerrar
