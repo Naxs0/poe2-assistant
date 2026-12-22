@@ -60,8 +60,11 @@ function Jugar($modo) {
     foreach ($i in 1..5) { try { Set-Clipboard "text $i" } catch { $bien = $false; $dato = "$_" }; Start-Sleep -Milliseconds 300 }
     Caso "${modo}: no estorba cuando otro programa copia, ni contesta si no es un objeto" ($bien -and (Avisos).Count -eq $n) $dato
     Avisa "${modo}: copias un objeto desde otro programa" { Set-Clipboard $objetos['una moneda'] } 'Worth|worth'
-    $n = (Avisos).Count; [Windows.Forms.SendKeys]::SendWait('^%q'); $s = Espera { (Texto "$t\juego\escrito.txt") -eq '@' } 5
-    Caso "${modo}: en otro programa AltGr+Q escribe la arroba" ($s -and (Avisos).Count -eq $n) "escrito: $(Texto "$t\juego\escrito.txt")"
+    $n = (Avisos).Count # AltGr+Q como la manda un teclado: Ctrl izquierdo, Alt derecho y la letra
+    foreach ($p in @(0xA2, 0x1D, 0), @(0xA5, 0x38, 1), @(0x51, 0x10, 0), @(0x51, 0x10, 2), @(0xA5, 0x38, 3), @(0xA2, 0x1D, 2)) { [Prueba.Ventanas]::keybd_event($p[0], $p[1], $p[2], [UIntPtr]::Zero); Start-Sleep -Milliseconds 50 }
+    $s = Espera { (Texto "$t\juego\escrito.txt") -match 'escribe @' } 5
+    Caso "${modo}: en otro programa AltGr+Q escribe la arroba" ($s -and (Avisos).Count -eq $n) ((Texto "$t\juego\escrito.txt") -replace "`r?`n", ' | ')
+    Foto "$modo-otro"
     Avisa "${modo}: y los demas atajos siguen" { [Windows.Forms.SendKeys]::SendWait('^%w') } "account isn't connected"
     Stop-Process -Id $otro.Id; Start-Sleep -Milliseconds 500; [Microsoft.VisualBasic.Interaction]::AppActivate($juego.Id); Start-Sleep -Milliseconds 500
     Avisa "${modo}: de vuelta en el juego, Ctrl+Alt+Q contesta" { [Windows.Forms.SendKeys]::SendWait('^%q') } 'Clearfell'
@@ -97,7 +100,10 @@ class Juego : Form
         {
             j.Text = nombre[0];
             var t = new TextBox { Dock = DockStyle.Bottom };
-            t.TextChanged += delegate { File.WriteAllText(Path.Combine(Application.StartupPath, "escrito.txt"), t.Text); };
+            string a = Path.Combine(Application.StartupPath, "escrito.txt");
+            File.AppendAllText(a, "teclado " + InputLanguage.CurrentInputLanguage.Handle.ToInt64().ToString("X") + "\r\n");
+            t.KeyDown += (s, e) => File.AppendAllText(a, "baja " + e.KeyData + "\r\n");
+            t.KeyPress += (s, e) => File.AppendAllText(a, "escribe " + e.KeyChar + "\r\n");
             j.Controls.Add(t); j.ActiveControl = t;
         }
         Application.Run(j);
@@ -105,7 +111,7 @@ class Juego : Form
 }
 '@
 Copy-Item "$t\juego\PathOfExile_prueba.exe" "$t\juego\otro.exe"
-Add-Type -Namespace Prueba -Name Ventanas -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
+Add-Type -Namespace Prueba -Name Ventanas -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern void keybd_event(byte tecla, byte codigo, uint como, UIntPtr extra);'
 "$([Environment]::OSVersion.VersionString), idioma $((Get-UICulture).Name)"
 
 if ($env:TAG) {

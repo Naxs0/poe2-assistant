@@ -22,7 +22,7 @@ Solo aconseja: nunca juega por ti.
 ## Cómo empezar
 
 1. [Descarga el zip](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip) y descomprímelo en una carpeta propia, por ejemplo `C:\Asistente PoE2`. No dentro de *Archivos de programa*: tiene que poder actualizarse sola.
-2. Abre `PoE2 Assistant.exe`. Windows puede avisarte de que no conoce la aplicación, porque no tiene una firma de pago: elige **Más información → Ejecutar de todas formas**.
+2. Abre `PoE2 Assistant.exe`. Windows puede avisarte de que no conoce la aplicación, porque no tiene una firma de pago: elige **Más información → Ejecutar de todas formas**. (Si tu Windows 11 tiene encendido el *Control Inteligente de Aplicaciones*, solo abre programas firmados y no deja permitir solo este.)
 3. La primera vez baja lo que más pesa: Path of Building y la voz (unos 110 MB en español, 160 MB en inglés). Es una sola vez.
 4. **Carga tu guía.** Pega el enlace de una guía de [Maxroll](https://maxroll.gg/poe2/build-guides), o un enlace o código de Path of Building de cualquier parte. El filtro de botín se crea en la misma ventana; después elígelo en las opciones del juego.
 5. **Conecta tu cuenta**, para que vea lo que llevas puesto. Haz clic derecho en el icono del asistente, junto al reloj, y elige **Conectar mi cuenta...**. Se abre Path of Building: en *Import/Export Build*, aprieta *Authorize with Path of Exile*, inicia sesión en la página oficial y cierra Path of Building. El juego lo pide otra vez cada 7 días.
