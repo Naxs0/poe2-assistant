@@ -95,14 +95,20 @@ def git(*orden):
     return subprocess.run(["git", "-C", RAIZ, *orden], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def probada(etiqueta):
-    """Espera a que GitHub la pruebe en un Windows limpio."""
+def pruebas(etiqueta):
+    """Las pruebas de esa version que hay en GitHub: {numero: como termino, o nada si sigue}."""
+    r = subprocess.run(["gh", "run", "list", "-R", CASA, "--workflow", "check", "--event", "release", "--branch", etiqueta, "--json", "databaseId,conclusion"], capture_output=True, text=True, check=True)
+    return {x["databaseId"]: x["conclusion"] for x in json.loads(r.stdout)}
+
+
+def probada(etiqueta, antes):
+    """Espera a que GitHub la pruebe en un Windows limpio. `antes`: las pruebas que ya tenia, si no es la primera vez que se publica."""
     print("  GitHub la esta probando en un Windows limpio...", flush=True)
-    for _ in range(30):
-        r = subprocess.run(["gh", "run", "list", "-R", CASA, "--workflow", "check", "--event", "release", "--branch", etiqueta, "--json", "databaseId"], capture_output=True, text=True, check=True)
-        if json.loads(r.stdout):
-            return subprocess.run(["gh", "run", "watch", str(json.loads(r.stdout)[0]["databaseId"]), "-R", CASA, "--exit-status", "--interval", "10"], capture_output=True).returncode == 0
-        time.sleep(3)
+    for _ in range(200):
+        nueva = [como for n, como in pruebas(etiqueta).items() if n not in antes]
+        if nueva and nueva[0]:
+            return nueva[0] == "success"
+        time.sleep(6)
     return False
 
 
@@ -203,10 +209,10 @@ def main():
     previa = subprocess.run(["gh", "release", "view", "v" + version, "-R", CASA, "--json", "isPrerelease"], capture_output=True, text=True)
     if previa.returncode == 0 and json.loads(previa.stdout)["isPrerelease"]:  # no paso la prueba la otra vez, asi que nadie la tiene: esta ocupa su lugar
         subprocess.run(["gh", "release", "delete", "v" + version, "-R", CASA, "--yes", "--cleanup-tag"], check=True)
-    notas = os.path.join(RAIZ, "notas", f"v{version}.md")
+    notas, antes = os.path.join(RAIZ, "notas", f"v{version}.md"), pruebas("v" + version)
     subprocess.run(["gh", "release", "create", "v" + version, os.path.join(a.salida, PROGRAMA), os.path.join(a.salida, "update.txt"), "-R", CASA, "--title", "v" + version, "--prerelease",
                     "--target", git("rev-parse", "HEAD"), *(["--notes-file", notas] if os.path.exists(notas) else ["--generate-notes"])], check=True)
-    if not probada("v" + version):
+    if not probada("v" + version, antes):
         sys.exit(f"La {version} no paso la prueba: queda como previa y nadie la recibe. Mira {CASA}/actions")
     subprocess.run(["gh", "release", "edit", "v" + version, "-R", CASA, "--prerelease=false", "--latest"], check=True)
     print(f"  La {version} paso la prueba y ya es la ultima.")

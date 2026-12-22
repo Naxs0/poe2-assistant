@@ -51,10 +51,13 @@ function Jugar($modo) {
         Avisa "${modo}: copias en el juego $o" { [Windows.Forms.SendKeys]::SendWait('^c') } 'Worth|worth|Identify|Not for|calculate|Keep|connected'
     }
     Foto "$modo-objeto"
-    [Microsoft.VisualBasic.Interaction]::AppActivate($PID)
-    foreach ($i in 1..3) { try { Set-Clipboard "text $i"; $bien = $true } catch { $bien = $false; break }; Start-Sleep -Milliseconds 300 }
-    Caso "${modo}: no estorba cuando otro programa copia" $bien ''
+    $otro = Start-Process "$t\juego\otro.exe" 'Otro' -PassThru; $null = $otro.WaitForInputIdle(5000); Start-Sleep 1
+    [Microsoft.VisualBasic.Interaction]::AppActivate($otro.Id); Start-Sleep -Milliseconds 500; $juego.Refresh()
+    $n = (Avisos).Count; $bien = [Prueba.Ventanas]::GetForegroundWindow() -ne $juego.MainWindowHandle; $dato = ''
+    foreach ($i in 1..5) { try { Set-Clipboard "text $i" } catch { $bien = $false; $dato = "$_" }; Start-Sleep -Milliseconds 300 }
+    Caso "${modo}: no estorba cuando otro programa copia, ni contesta si no es un objeto" ($bien -and (Avisos).Count -eq $n) $dato
     Avisa "${modo}: copias un objeto desde otro programa" { Set-Clipboard $objetos['una moneda'] } 'Worth|worth'
+    Stop-Process -Id $otro.Id
     Caso "${modo}: sin errores" ((Texto "$en\datos\asistente.log") -notmatch 'Traceback|panicked|Something went wrong|Error:') ''
     Stop-Process -Id $juego.Id
     Caso "${modo}: se apaga con el juego" (Espera { -not (Get-CimInstance Win32_Process -Filter "Name='imfast.exe' or Name='python.exe'" | Where-Object CommandLine -match '--app') } 45) ''
@@ -76,9 +79,11 @@ class Juego : Form
         if (!e.Control || e.KeyCode != Keys.C || !OpenClipboard(Handle)) return;
         EmptyClipboard(); SetClipboardData(13, Marshal.StringToHGlobalUni(File.ReadAllText(Path.Combine(Application.StartupPath, "objeto.txt")))); CloseClipboard();
     }
-    [STAThread] static void Main() { Application.Run(new Juego()); }
+    [STAThread] static void Main(string[] nombre) { var j = new Juego(); if (nombre.Length > 0) j.Text = nombre[0]; Application.Run(j); }
 }
 '@
+Copy-Item "$t\juego\PathOfExile_prueba.exe" "$t\juego\otro.exe" # y con otro nombre, un programa cualquiera
+Add-Type -Namespace Prueba -Name Ventanas -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
 "$([Environment]::OSVersion.VersionString), idioma $((Get-UICulture).Name)"
 
 if ($env:TAG) {
