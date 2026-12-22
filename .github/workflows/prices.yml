@@ -1,0 +1,25 @@
+# Reads the prices of poe.ninja once an hour for every player, as poe.ninja asks for (https://poe.ninja/docs/api).
+# They end up in the "data" branch, which only has that file and no history.
+name: prices
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: prices
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 herramientas/precios.py "$RUNNER_TEMP/prices.json" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/data/prices.json"
+      - run: |
+          [ -f "$RUNNER_TEMP/prices.json" ] || exit 0
+          git checkout -q --orphan data
+          git rm -rfq .
+          cp "$RUNNER_TEMP/prices.json" .
+          git add prices.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Prices"
+          git push -qf origin data

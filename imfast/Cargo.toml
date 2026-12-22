@@ -1,0 +1,32 @@
+[package]
+name = "imfast"
+version = "0.1.0"
+edition = "2024"
+authors = ["NAXSO"]
+description = "I'mFast: the Rust engine room of the PoE2 assistant"
+publish = false
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
+rustfft = "6"
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
+
+[dependencies.windows]
+version = "0.101"
+features = [
+    "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams",
+    "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Media_Audio", "Win32_Media_Speech", "Win32_Networking_WinHttp",
+    "Win32_Security", "Win32_System_Com", "Win32_System_Console", "Win32_System_DataExchange", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_System_Memory",
+    "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Time", "Win32_System_WinRT", "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+]
+
+[dev-dependencies]
+png = "0.18"
+windows = { version = "0.101", features = ["Win32_Storage_Xps"] } # to look at our own windows
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true

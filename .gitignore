@@ -1,0 +1,19 @@
+# What the app downloads, creates or saves on each PC: none of it belongs here
+/pob/
+/voz/
+/config.json
+/*.exe
+/*.exe.viejo*
+/app/icono.ico
+/datos/*
+!/datos/idiomas/
+!/datos/bases.json
+!/datos/campana.json
+!/datos/es.json
+!/datos/objetos-es.json
+!/datos/suena.json
+!/datos/licenses.txt
+/imfast/*.exe*
+/imfast/target/
+/salida/
+__pycache__/

@@ -1,0 +1,774 @@
+{
+ "G1_town": {
+  "nombre": "Campamento de Sierraclara",
+  "en": "Clearfell Encampment"
+ },
+ "G1_1": {
+  "nombre": "La orilla del río",
+  "en": "The Riverbank",
+  "haz": "Avanza hasta el Molinero hinchado y derrótalo",
+  "extra": null,
+  "sigue": "el campamento"
+ },
+ "G1_2": {
+  "nombre": "Sierraclara",
+  "en": "Clearfell",
+  "haz": "Busca la salida al bosque singular, arriba a la derecha",
+  "extra": "Beira, al centro: +10% de resistencia al hielo",
+  "sigue": "El bosque singular",
+  "nodos": [
+   34570
+  ]
+ },
+ "G1_3": {
+  "nombre": "Lodazal",
+  "en": "Mud Burrow",
+  "haz": "Zona opcional: el Devorador da una gema de asistencia",
+  "extra": null,
+  "sigue": "Sierraclara"
+ },
+ "G1_4": {
+  "nombre": "El bosque singular",
+  "en": "The Grelwood",
+  "haz": "Busca la salida al valle rojo y el Árbol de las almas",
+  "extra": null,
+  "sigue": "El valle rojo; luego vuelve al árbol y sigue al enredo sombrío"
+ },
+ "G1_5": {
+  "nombre": "El valle rojo",
+  "en": "The Red Vale",
+  "haz": "Activa los 3 obeliscos y lleva las piezas a Renly, en el pueblo",
+  "extra": null,
+  "sigue": "el Árbol de las almas, en el bosque singular"
+ },
+ "G1_6": {
+  "nombre": "El enredo sombrío",
+  "en": "The Grim Tangle",
+  "haz": "Cruza la zona hasta el cementerio",
+  "extra": null,
+  "sigue": "Cementerio de los eternos"
+ },
+ "G1_7": {
+  "nombre": "Cementerio de los eternos",
+  "en": "Cemetery of the Eternals",
+  "haz": "Consigue las 2 llaves, en la tumba y en el mausoleo, y abre el portón",
+  "extra": null,
+  "sigue": "Terrenos de caza"
+ },
+ "G1_8": {
+  "nombre": "Mausoleo del pretor",
+  "en": "Mausoleum of the Praetor",
+  "haz": "Derrota a Draven y toma su pieza de la llave",
+  "extra": null,
+  "sigue": "Cementerio de los eternos"
+ },
+ "G1_9": {
+  "nombre": "Tumba de la consorte",
+  "en": "Tomb of the Consort",
+  "haz": "Derrota a Asinia y toma su pieza de la llave",
+  "extra": null,
+  "sigue": "Cementerio de los eternos"
+ },
+ "G1_10": {
+  "nombre": "Gruta enraizada",
+  "en": "Root Hollow"
+ },
+ "G1_11": {
+  "nombre": "Terrenos de caza",
+  "en": "Hunting Grounds",
+  "haz": "Busca primero Villafrey y después las tierras de cultivo",
+  "extra": "El cuervo repicador: 2 puntos de pasiva",
+  "sigue": "Villafrey y Tierras de cultivo de Ogham",
+  "puntos": "aqui"
+ },
+ "G1_12": {
+  "nombre": "Villafrey",
+  "en": "Freythorn",
+  "haz": "Limpia los 3 altares rituales y ve al altar grande",
+  "extra": "El Rey de las nieblas: +30 de espíritu",
+  "sigue": "Tierras de cultivo de Ogham",
+  "nodos": [
+   46213
+  ]
+ },
+ "G1_13_1": {
+  "nombre": "Tierras de cultivo de Ogham",
+  "en": "Ogham Farmlands",
+  "haz": "Cruza hacia el pueblo de Ogham",
+  "extra": "Laúd de Una, en una cabaña: llévaselo por 2 puntos de pasiva",
+  "sigue": "Pueblo de Ogham",
+  "puntos": "pueblo"
+ },
+ "G1_13_2": {
+  "nombre": "Pueblo de Ogham",
+  "en": "Ogham Village",
+  "haz": "Derrota al Verdugo y libera al prisionero",
+  "extra": "Herramientas de Renly: abren la mesa de reciclaje",
+  "sigue": "Las murallas de la mansión"
+ },
+ "G1_14": {
+  "nombre": "Las murallas de la mansión",
+  "en": "The Manor Ramparts",
+  "haz": "Avanza hasta la mansión",
+  "extra": null,
+  "sigue": "Mansión de Ogham"
+ },
+ "G1_15": {
+  "nombre": "Mansión de Ogham",
+  "en": "Ogham Manor",
+  "haz": "Sube hasta el último piso y derrota al conde Geonor",
+  "extra": "Cirio, en el primer piso: +20 de vida",
+  "sigue": "el acto 2, hablando con el Encapuchado",
+  "nodos": [
+   17386
+  ]
+ },
+ "G2_town": {
+  "nombre": "La caravana de los ardura",
+  "en": "The Ardura Caravan"
+ },
+ "G2_1": {
+  "nombre": "Alrededores del Vastiri",
+  "en": "Vastiri Outskirts",
+  "haz": "Derrota a Matajefes y habla con Zarka",
+  "extra": null,
+  "sigue": "Cantera Mawdun"
+ },
+ "G2_2": {
+  "nombre": "El pasaje de la traidora",
+  "en": "Traitor's Passage",
+  "haz": "Busca la entrada a las puertas de Halani",
+  "extra": "Balbala suelta la llave de tu primera ascendencia",
+  "sigue": "Las puertas de Halani"
+ },
+ "G2_3": {
+  "nombre": "Las puertas de Halani",
+  "en": "The Halani Gates",
+  "haz": "Llama a Asala, abre las 3 compuertas y derrota a Jamanra",
+  "extra": null,
+  "sigue": "Páramo de los mastodontes y Keth; al final el Valle de los titanes"
+ },
+ "G2_3a": {
+  "nombre": "Las puertas de Halani",
+  "en": "The Halani Gates",
+  "haz": "Llama a Asala, abre las 3 compuertas y derrota a Jamanra",
+  "extra": null,
+  "sigue": "Páramo de los mastodontes y Keth; al final el Valle de los titanes"
+ },
+ "G2_3s": {
+  "nombre": "Las puertas de Halani",
+  "en": "The Halani Gates",
+  "haz": "Llama a Asala, abre las 3 compuertas y derrota a Jamanra",
+  "extra": null,
+  "sigue": "Páramo de los mastodontes y Keth; al final el Valle de los titanes"
+ },
+ "G2_4_1": {
+  "nombre": "Keth",
+  "en": "Keth",
+  "haz": "Busca la entrada a la ciudad perdida",
+  "extra": "Kabala, Reina constrictora: 2 puntos de pasiva",
+  "sigue": "La ciudad perdida",
+  "puntos": "pueblo"
+ },
+ "G2_4_2": {
+  "nombre": "La ciudad perdida",
+  "en": "The Lost City",
+  "haz": "Cruza hasta los santuarios enterrados",
+  "extra": "Reliquia del clan de Kabala, la sueltan los enemigos",
+  "sigue": "Santuarios enterrados"
+ },
+ "G2_4_3": {
+  "nombre": "Santuarios enterrados",
+  "en": "Buried Shrines",
+  "haz": "Derrota a Azarian y toma la Esencia del agua",
+  "extra": "Reliquia del clan de Kabala, si aún no la tienes",
+  "sigue": "Valle de los titanes"
+ },
+ "G2_5_1": {
+  "nombre": "Páramo de los mastodontes",
+  "en": "Mastodon Badlands",
+  "haz": "Busca la entrada a la llanura de huesos",
+  "extra": null,
+  "sigue": "La llanura de huesos"
+ },
+ "G2_5_2": {
+  "nombre": "La llanura de huesos",
+  "en": "The Bone Pits",
+  "haz": "Derrota a Iktab y Ekbab",
+  "extra": "Reliquia del Clan del sol, la sueltan los enemigos: es para el altar del Valle de los titanes",
+  "sigue": "la caravana, y después Keth"
+ },
+ "G2_6": {
+  "nombre": "Valle de los titanes",
+  "en": "Valley of the Titans",
+  "haz": "Activa los 3 sellos para abrir la gruta",
+  "extra": "Altar con las 2 reliquias: un espacio más para viales{talisman}",
+  "sigue": "La gruta del titán",
+  "nodos": [
+   22820
+  ]
+ },
+ "G2_7": {
+  "nombre": "La gruta del titán",
+  "en": "The Titan Grotto",
+  "haz": "Derrota a Zalmarath y toma el rubí de fuego",
+  "extra": null,
+  "sigue": "la caravana: toca el cuerno arriba del todo, y después Deshar"
+ },
+ "G2_8": {
+  "nombre": "Deshar",
+  "en": "Deshar",
+  "haz": "Busca el camino del luto",
+  "extra": "Última carta, en un dekhara caído: llévala a Shambrin por 2 puntos de pasiva",
+  "sigue": "Camino del luto",
+  "puntos": "pueblo"
+ },
+ "G2_8a": {
+  "nombre": "Deshar",
+  "en": "Deshar",
+  "haz": "Busca el camino del luto",
+  "extra": "Última carta, en un dekhara caído: llévala a Shambrin por 2 puntos de pasiva",
+  "sigue": "Camino del luto"
+ },
+ "G2_9_1": {
+  "nombre": "Camino del luto",
+  "en": "Path of Mourning",
+  "haz": "Cruza hasta las torres de Deshar",
+  "extra": null,
+  "sigue": "Las torres de Deshar"
+ },
+ "G2_9_2": {
+  "nombre": "Las torres de Deshar",
+  "en": "The Spires of Deshar",
+  "haz": "Derrota a Tor Gul",
+  "extra": "Santuario de las Hermanas de Garukhan: +10% de resistencia al rayo",
+  "sigue": "El Acorazado",
+  "nodos": [
+   49308
+  ]
+ },
+ "G2_10_1": {
+  "nombre": "Cantera Mawdun",
+  "en": "Mawdun Quarry",
+  "haz": "Busca la entrada a la mina",
+  "extra": null,
+  "sigue": "Mina Mawdun"
+ },
+ "G2_10_2": {
+  "nombre": "Mina Mawdun",
+  "en": "Mawdun Mine",
+  "haz": "Derrota a Rudja y libera a Risu",
+  "extra": null,
+  "sigue": "Las puertas de Halani"
+ },
+ "G2_11": {
+  "nombre": "The Dreadnought's Wake",
+  "en": "The Dreadnought's Wake"
+ },
+ "G2_12": {
+  "nombre": "El Acorazado",
+  "en": "Dreadnought",
+  "haz": "Avanza hasta el carro de adelante y derrota a Jamanra",
+  "extra": null,
+  "sigue": "el acto 3, hablando con Asala"
+ },
+ "G2_13": {
+  "nombre": "Prueba de las sekhemas",
+  "en": "Trial of the Sekhemas",
+  "haz": "Prueba de las sekhemas: da tus primeros 2 puntos de ascendencia",
+  "extra": "2 puntos de ascendencia",
+  "sigue": ""
+ },
+ "G3_town": {
+  "nombre": "Campamento del zigurat",
+  "en": "Ziggurat Encampment"
+ },
+ "G3_1": {
+  "nombre": "Ciénaga de arena",
+  "en": "Sandswept Marsh",
+  "haz": "Cruza la ciénaga buscando el zigurat",
+  "extra": "Hoguera de los orok: un cesto con un orbe de joyero menor",
+  "sigue": "Ruinas de la jungla, desde la parte alta del campamento"
+ },
+ "G3_2_1": {
+  "nombre": "Yermo infestado",
+  "en": "Infested Barrens",
+  "haz": "Cruza hasta los humedales",
+  "extra": null,
+  "sigue": "Humedales de las quimerinas"
+ },
+ "G3_2_2": {
+  "nombre": "Los canales de Matlan",
+  "en": "The Matlan Waterways",
+  "haz": "Pisa las placas para drenar el agua y tira de la palanca final",
+  "extra": "Al lado está el pantano de los azak: no te lo saltes",
+  "sigue": "El pantano de los azak, y después la ciudad sumergida"
+ },
+ "G3_3": {
+  "nombre": "Ruinas de la jungla",
+  "en": "Jungle Ruins",
+  "haz": "Busca el Yermo infestado. Los canales están inundados por ahora",
+  "extra": "Puñoplateado poderoso: 2 puntos de pasiva",
+  "sigue": "Yermo infestado",
+  "puntos": "aqui"
+ },
+ "G3_4": {
+  "nombre": "Las criptas venenosas",
+  "en": "The Venom Crypts",
+  "haz": "Busca el veneno de serpiente y llévaselo a Servi, en el pueblo",
+  "extra": "Servi te da una mejora permanente{veneno}",
+  "sigue": "Yermo infestado",
+  "nodos": [
+   52660
+  ]
+ },
+ "G3_5": {
+  "nombre": "Humedales de las quimerinas",
+  "en": "Chimeral Wetlands",
+  "haz": "Derrota a Xyclucian, que protege la entrada al taller",
+  "extra": "Xyclucian suelta la llave de la Prueba de Caos, tu segunda ascendencia",
+  "sigue": "Taller de máquinas de Jiquani"
+ },
+ "G3_6_1": {
+  "nombre": "Taller de máquinas de Jiquani",
+  "en": "Jiquani's Machinarium",
+  "haz": "Junta núcleos de alma pequeños: uno abre el paso y otro el santuario",
+  "extra": "Quijada negra, con un núcleo extra: +10% de resistencia al fuego",
+  "sigue": "Santuario de Jiquani",
+  "nodos": [
+   49123
+  ]
+ },
+ "G3_6_2": {
+  "nombre": "Santuario de Jiquani",
+  "en": "Jiquani's Sanctum",
+  "haz": "Pon los 2 núcleos medianos en los generadores y derrota a Zicoatl",
+  "extra": null,
+  "sigue": "Ruinas de la jungla: usa el núcleo grande en el altar para abrir los canales"
+ },
+ "G3_7": {
+  "nombre": "El pantano de los azak",
+  "en": "The Azak Bog",
+  "haz": "Llama a Servi y busca a la bruja",
+  "extra": "Ignagduk, la Bruja del pantano: +30 de espíritu",
+  "sigue": "la ciudad sumergida, por el pueblo",
+  "nodos": [
+   14354
+  ]
+ },
+ "G3_8": {
+  "nombre": "La ciudad sumergida",
+  "en": "The Drowned City",
+  "haz": "Busca el Ápice de la inmundicia",
+  "extra": null,
+  "sigue": "Ápice de la inmundicia; la cámara fundida es opcional"
+ },
+ "G3_9": {
+  "nombre": "La cámara fundida",
+  "en": "The Molten Vault",
+  "haz": "Sigue el oro fundido hasta Mektul. Tienes menos de 4 minutos para derrotarlo",
+  "extra": "Martillo para Oswald: abre la mesa de reforja",
+  "sigue": "Ápice de la inmundicia"
+ },
+ "G3_10": {
+  "nombre": "La Prueba de Caos",
+  "en": "The Trial of Chaos",
+  "haz": "Prueba de Caos: da 2 puntos de ascendencia",
+  "extra": "2 puntos de ascendencia",
+  "sigue": ""
+ },
+ "G3_10_Airlock": {
+  "nombre": "El templo de Caos",
+  "en": "The Temple of Chaos",
+  "haz": "Prueba de Caos: da 2 puntos de ascendencia",
+  "extra": "2 puntos de ascendencia",
+  "sigue": ""
+ },
+ "G3_11": {
+  "nombre": "Ápice de la inmundicia",
+  "en": "Apex of Filth",
+  "haz": "Derrota a la Reina de la inmundicia, al centro, y vuelve con Alva",
+  "extra": null,
+  "sigue": "Templo de Kopec"
+ },
+ "G3_12": {
+  "nombre": "Templo de Kopec",
+  "en": "Temple of Kopec",
+  "haz": "Sube hasta arriba por la sombra, el sol quema, y derrota a Ketzuli",
+  "extra": null,
+  "sigue": "Utzaal, por el portal de Alva"
+ },
+ "G3_14": {
+  "nombre": "Utzaal",
+  "en": "Utzaal",
+  "haz": "Derrota a Napuatzi la Víbora. Es difícil: llega con buen equipo",
+  "extra": "Corazón sacrificial, lo sueltan los enemigos: guárdalo para Aggorat",
+  "sigue": "Aggorat"
+ },
+ "G3_15": {
+  "nombre": "Library of Kamasa",
+  "en": "Library of Kamasa"
+ },
+ "G3_16": {
+  "nombre": "Aggorat",
+  "en": "Aggorat",
+  "haz": "Busca la entrada a las cámaras negras",
+  "extra": "Pon el corazón en el altar y usa la daga: 2 puntos de pasiva",
+  "sigue": "Las cámaras negras",
+  "puntos": "aqui"
+ },
+ "G3_17": {
+  "nombre": "Las cámaras negras",
+  "en": "The Black Chambers",
+  "haz": "Derrota a Doryani, el jefe final del acto",
+  "extra": null,
+  "sigue": "el acto 4, hablando con Doryani y después con Alva"
+ },
+ "G4_town": {
+  "nombre": "Marca del rey",
+  "en": "Kingsmarch",
+  "haz": "Habla con todos y zarpa con Makoru. El orden de las islas es libre",
+  "extra": null,
+  "sigue": "la Bahía de las anclas o la Isla Whakapanu, que tienen premio"
+ },
+ "G4_1_1": {
+  "nombre": "Isla del clan",
+  "en": "Isle of Kin",
+  "haz": "Busca las madrigueras volcánicas",
+  "extra": "Barco naufragado: un trozo de mapa",
+  "sigue": "Madrigueras volcánicas"
+ },
+ "G4_1_2": {
+  "nombre": "Madrigueras volcánicas",
+  "en": "Volcanic Warrens",
+  "haz": "Derrota a Krutog",
+  "extra": null,
+  "sigue": "otra isla"
+ },
+ "G4_2_1": {
+  "nombre": "Bahía de las anclas",
+  "en": "Kedge Bay",
+  "haz": "Cruza hasta el final del viaje",
+  "extra": "Hay un trozo de mapa escondido",
+  "sigue": "El final del viaje"
+ },
+ "G4_2_2": {
+  "nombre": "El final del viaje",
+  "en": "Journey's End",
+  "haz": "Habla con Tujen, derrota al capitán Hartlin y libera a Freya",
+  "extra": "Termina la misión de Tujen: 2 puntos de pasiva",
+  "sigue": "otra isla",
+  "puntos": ""
+ },
+ "G4_3_1": {
+  "nombre": "Isla Whakapanu",
+  "en": "Whakapanu Island",
+  "haz": "Busca las cavernas melodiosas",
+  "extra": "El gran blanco: lleva la aleta a Kaimana{karui}",
+  "sigue": "Cavernas melodiosas",
+  "nodos": [
+   61963
+  ]
+ },
+ "G4_3_2": {
+  "nombre": "Cavernas melodiosas",
+  "en": "Singing Caverns",
+  "haz": "Derrota a Diamora y libera a Matiki",
+  "extra": "Almeja: una perla que Rog cambia por un amuleto raro",
+  "sigue": "El ojo de Hinekora"
+ },
+ "G4_4_1": {
+  "nombre": "El ojo de Hinekora",
+  "en": "Eye of Hinekora",
+  "haz": "Habla con Matiki y supera las 3 pruebas",
+  "extra": "Descanso de Navali, casi al final: 5% de maná",
+  "sigue": "Salones de los muertos",
+  "nodos": [
+   9654
+  ]
+ },
+ "G4_4_2": {
+  "nombre": "Salones de los muertos",
+  "en": "Halls of the Dead",
+  "haz": "Derrota a Yama, el Blanco",
+  "extra": "Tres pruebas: cada una da un tatuaje{tatuaje}",
+  "sigue": "La prueba de los ancestros",
+  "nodos": [
+   30762,
+   61559,
+   7855
+  ]
+ },
+ "G4_4_3": {
+  "nombre": "La prueba de los ancestros",
+  "en": "Trial of the Ancestors",
+  "haz": "Habla con Navali, arriba del todo",
+  "extra": "2 puntos de pasiva",
+  "sigue": "otra isla",
+  "puntos": ""
+ },
+ "G4_5_1": {
+  "nombre": "Prisión abandonada",
+  "en": "Abandoned Prison",
+  "haz": "Busca el confinamiento solitario",
+  "extra": "Llave de la capilla: la diosa mejora tus frascos{frasco}",
+  "sigue": "Confinamiento solitario",
+  "nodos": [
+   64768
+  ]
+ },
+ "G4_5_2": {
+  "nombre": "Confinamiento solitario",
+  "en": "Solitary Confinement",
+  "haz": "Derrota al Prisionero. Cuando se cure, dispárale con las balistas",
+  "extra": null,
+  "sigue": "otra isla"
+ },
+ "G4_7": {
+  "nombre": "Isla de los alcaudones",
+  "en": "Shrike Island",
+  "haz": "Derrota al Azote de los cielos",
+  "extra": "Aquí está el último trozo de mapa",
+  "sigue": "otra isla"
+ },
+ "G4_8a": {
+  "nombre": "Arastas",
+  "en": "Arastas",
+  "haz": "Habla con Lorandis, busca la excavación y derrota a Torvian",
+  "extra": "Dos campanas doradas: 3 orbes regios y 3 orbes exaltados",
+  "sigue": "La excavación"
+ },
+ "G4_8b": {
+  "nombre": "Arastas",
+  "en": "Arastas",
+  "haz": "Habla con Lorandis, busca la excavación y derrota a Torvian",
+  "extra": "Dos campanas doradas: 3 orbes regios y 3 orbes exaltados",
+  "sigue": "La excavación"
+ },
+ "G4_9_": {
+  "nombre": "Isle of Decay",
+  "en": "Isle of Decay"
+ },
+ "G4_10": {
+  "nombre": "La excavación",
+  "en": "The Excavation",
+  "haz": "Derrota a Benedictus y sigue a Tavakai",
+  "extra": null,
+  "sigue": "Ngakanu"
+ },
+ "G4_11_1a": {
+  "nombre": "Ngakanu",
+  "en": "Ngakanu",
+  "haz": "Cruza la aldea hasta el corazón de la tribu",
+  "extra": null,
+  "sigue": "El corazón de la tribu"
+ },
+ "G4_11_1b": {
+  "nombre": "Ngakanu",
+  "en": "Ngakanu",
+  "haz": "Cruza la aldea hasta el corazón de la tribu",
+  "extra": null,
+  "sigue": "El corazón de la tribu"
+ },
+ "G4_11_2": {
+  "nombre": "El corazón de la tribu",
+  "en": "Heart of the Tribe",
+  "haz": "Derrota a Tavakai, el jefe final del acto",
+  "extra": "Casa de encuentros: una sala con cofres, antes del jefe",
+  "sigue": "el acto 5"
+ },
+ "G4_13": {
+  "nombre": "Punta del botín",
+  "en": "Plunder's Point"
+ },
+ "G4_14": {
+  "nombre": "Brinerot Cove",
+  "en": "Brinerot Cove"
+ },
+ "G5_town": {
+  "nombre": "El escondite",
+  "en": "The Hideaway"
+ },
+ "G5_1": {
+  "nombre": "Puerto de Oriath",
+  "en": "Oriath Harbour",
+  "haz": "Derrota a Odyg",
+  "extra": null,
+  "sigue": "Las barriadas de Teópolis"
+ },
+ "G5_2": {
+  "nombre": "Las barriadas de Teópolis",
+  "en": "Slums of Theopolis",
+  "haz": "Derrota a Ursea",
+  "extra": null,
+  "sigue": "Las cisternas"
+ },
+ "G5_3_1": {
+  "nombre": "Las cisternas",
+  "en": "The Cisterns",
+  "haz": "Cruza las cisternas",
+  "extra": "Destruye los nidos del molino de agua y usa el frasco: 5% de vida",
+  "sigue": "Plaza de los patrones",
+  "nodos": [
+   48343
+  ]
+ },
+ "G5_4": {
+  "nombre": "Casa de placer",
+  "en": "Den of Pleasure",
+  "haz": "Derrota a Armando, el Artista",
+  "extra": "2 puntos de pasiva",
+  "sigue": "Cuna de los nueve",
+  "puntos": ""
+ },
+ "G5_5": {
+  "nombre": "Plaza de los patrones",
+  "en": "Plaza of Patrons",
+  "haz": "Derrota al Coloso profano",
+  "extra": "Al lado está la gran arena: no te la saltes",
+  "sigue": "La gran arena, y después el Panteón eterno"
+ },
+ "G5_6": {
+  "nombre": "La gran arena",
+  "en": "The Grand Arena",
+  "haz": "Derrota a Thrax, Cíclope de Trarthus",
+  "extra": "2 puntos de pasiva",
+  "sigue": "Panteón eterno",
+  "puntos": ""
+ },
+ "G5_7": {
+  "nombre": "Panteón eterno",
+  "en": "Eternal Pantheon",
+  "haz": "Derrota a Phanos",
+  "extra": null,
+  "sigue": "Las Tumbas Santificadas"
+ },
+ "G5_8_1": {
+  "nombre": "Las Tumbas Santificadas",
+  "en": "The Hallowed Tombs",
+  "haz": "Derrota a Caelus",
+  "extra": "Al lado está la cripta infestada: no te la saltes",
+  "sigue": "Cripta infestada, y después los jardines de Cecilia"
+ },
+ "G5_8_2": {
+  "nombre": "Cripta infestada",
+  "en": "Blighted Crypt",
+  "haz": "Destruye el corazón de la plaga",
+  "extra": "Calavera: +40 de espíritu",
+  "sigue": "Los jardines de Cecilia",
+  "nodos": [
+   55625
+  ]
+ },
+ "G5_9": {
+  "nombre": "Los jardines de Cecilia",
+  "en": "Gardens of Cecilia",
+  "haz": "Cruza los jardines",
+  "extra": null,
+  "sigue": "Las haciendas derruidas"
+ },
+ "G5_10": {
+  "nombre": "Las haciendas derruidas",
+  "en": "Fallen Estates",
+  "haz": "Cruza las haciendas",
+  "extra": "Al lado está la casa de placer: no te la saltes",
+  "sigue": "La hacienda del Alto Templario"
+ },
+ "G5_11": {
+  "nombre": "La hacienda del Alto Templario",
+  "en": "Estate of the High Templar",
+  "haz": "Derrota a Siro",
+  "extra": null,
+  "sigue": "La bóveda subterránea"
+ },
+ "G5_12": {
+  "nombre": "La bóveda subterránea",
+  "en": "The Undercroft",
+  "haz": "Cruza la bóveda",
+  "extra": "La casa de placer también se conecta aquí",
+  "sigue": "Cuna de los nueve"
+ },
+ "G5_13": {
+  "nombre": "Cuna de los nueve",
+  "en": "Cradle of the Nine",
+  "haz": "Derrota a Paulius",
+  "extra": null,
+  "sigue": "El salón de procesión"
+ },
+ "G5_14": {
+  "nombre": "El salón de procesión",
+  "en": "The Procession Hall",
+  "haz": "Derrota a Nero",
+  "extra": null,
+  "sigue": "Terrazas nobles"
+ },
+ "G5_15": {
+  "nombre": "Terrazas nobles",
+  "en": "Noble Terraces",
+  "haz": "Derrota a Magnus",
+  "extra": null,
+  "sigue": "La plaza del salvador"
+ },
+ "G5_16": {
+  "nombre": "La plaza del salvador",
+  "en": "Square of the Saviour",
+  "haz": "Derrota a Lumerius, el jefe final del acto",
+  "extra": null,
+  "sigue": "el acto 6"
+ },
+ "G6_town": {
+  "nombre": "Lo único que queda",
+  "en": "All That Remains"
+ },
+ "G6_1": {
+  "nombre": "Terreno corrupto",
+  "en": "Corrupted Expanse",
+  "haz": "Desde aquí se entra a los sueños. Complétalos",
+  "extra": null,
+  "sigue": "los sueños, sin saltarte el de Oriana"
+ },
+ "G6_2": {
+  "nombre": "El sueño de Asala",
+  "en": "Asala's Dream",
+  "haz": "Derrota a Asala",
+  "extra": null,
+  "sigue": "otro sueño"
+ },
+ "G6_3": {
+  "nombre": "El sueño de Doryani",
+  "en": "Doryani's Dream",
+  "haz": "Derrota a Doryani",
+  "extra": null,
+  "sigue": "otro sueño"
+ },
+ "G6_4": {
+  "nombre": "El sueño de Tavakai",
+  "en": "Tavakai's Dream",
+  "haz": "Derrota a Tavakai",
+  "extra": null,
+  "sigue": "otro sueño"
+ },
+ "G6_5": {
+  "nombre": "El sueño de Oriana",
+  "en": "Oriana's Dream",
+  "haz": "Derrota a Oriana, la Fracturada",
+  "extra": "2 puntos de pasiva",
+  "sigue": "Dominio de la bestia",
+  "puntos": ""
+ },
+ "G6_6_1": {
+  "nombre": "Dominio de la bestia",
+  "en": "Domain of the Beast",
+  "haz": "Avanza hasta el nexo",
+  "extra": null,
+  "sigue": "Nexo de pesadilla"
+ },
+ "G6_6_2": {
+  "nombre": "Nexo de pesadilla",
+  "en": "Nexus of Nightmare",
+  "haz": "Derrota a la Bestia",
+  "extra": "Después habla con Doryani en el refugio: 2 puntos de pasiva",
+  "sigue": "los mapas",
+  "puntos": "pueblo"
+ }
+}
