@@ -481,7 +481,7 @@ def de_objeto(o, r, e, frasco=None):
             return consejo(T("Mágico sin identificar"), DUDA, [nombre, (T("Lo que llevas es raro: casi nunca lo supera."), None)], T("Mágico sin identificar. Difícilmente mejora lo que llevas."))
         return consejo(T("Identifícalo primero"), INFO, [nombre, (T("Luego vuelve a copiarlo."), None)])
     if not r or r.get("error") or not r.get("opciones"):
-        return consejo(T("No pude calcularlo"), DUDA, [nombre])
+        return consejo(T("No pude calcularlo"), DUDA, [nombre] + (de_unico(o)[0] if o["rareza"] == "UNIQUE" else []))
     meta = 30 if e["nivel"] < 65 else 75
 
     def nota(op):
@@ -941,6 +941,12 @@ def sin_cuenta(leido):
         lineas.insert(1, (T("Uso tus datos {}", hace(leido)), None))
         voz += " " + T("Mientras tanto uso tus datos {}.", hace(leido))
     return consejo(T("Falta conectar tu cuenta"), DUDA, lineas, voz, T("Hay que conectarla cada 7 días"))
+
+
+def sin_leer():
+    """Tu cuenta esta conectada, pero aun no se pudo leer a tu personaje ni una vez."""
+    t = T("Todavía no pude leer tu personaje")
+    return consejo(t, DUDA, [(T("Lo intento otra vez cuando vuelvas al pueblo"), None)], t + ".")
 
 
 def con_cuenta():

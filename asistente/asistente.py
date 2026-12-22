@@ -342,6 +342,12 @@ class Asistente:
     def e(self, nuevo):
         self._e, self.version = nuevo, getattr(self, "version", 0) + 1
 
+    def falta_leer(self):
+        """Lo que hay que contestar si tu cuenta no se leyo nunca, o None. Hasta entonces el motor tiene un personaje de muestra: nada de el es tuyo."""
+        if (self.e or {}).get("origen") != "ejemplo":
+            return None
+        return consejos.sin_cuenta(0) if self.sin_cuenta else consejos.sin_leer()
+
     def importar(self, prisa=False):
         # la cuenta pidio esperar, o se leyo hace poco: insistir la frena. Con prisa (miras un objeto o tallas) basta con 20 segundos
         if time.time() < self.frenado or time.time() - self.intento < (20 if prisa else 60):
@@ -396,7 +402,7 @@ class Asistente:
 
     def acto(self, antes):
         """Entraste a otro acto: si dejaste premios permanentes atras, es el mejor momento para volver."""
-        if self.importar(prisa=True) not in (None, "frenado"):
+        if self.importar(prisa=True) not in (None, "frenado") or self.falta_leer():
             return None  # sin datos frescos no se afirma nada
         l = [x for x in consejos.premios_faltan(self.reg.d, self.e) if x[1]]
         return con("premios", consejos.de_premios(l, consejos.titulo_premios(len(l)))) if l else None
@@ -419,8 +425,10 @@ class Asistente:
         if getattr(self, "callar_cambio", False):
             self.callar_cambio = False
             return None
-        c = consejos.consejo(T("Guía cambiada"), consejos.BIEN, [(g["nombre"], None), (T("Llevas {} de {} puntos", self.e["guia"]["hechos"], self.e["guia"]["total"]), None)], T("Guía cambiada. Ya sigo la nueva."))
-        if g.get("ascendencia") and self.e.get("clase") != g.get("clase"):
+        c, tuyo = consejos.consejo(T("Guía cambiada"), consejos.BIEN, [(g["nombre"], None)], T("Guía cambiada. Ya sigo la nueva.")), not self.falta_leer()
+        if tuyo:
+            c["lineas"].append((T("Llevas {} de {} puntos", self.e["guia"]["hechos"], self.e["guia"]["total"]), None))
+        if tuyo and g.get("ascendencia") and self.e.get("clase") != g.get("clase"):
             c["lineas"].append((T("Ojo: es para {} y tu personaje es {}", guias.clase(g["clase"]), guias.clase(self.e.get("clase"))), False))
             c["voz"] = T("Guía cambiada. Ojo: es para otra clase de personaje.")
         if g.get("aviso"):
@@ -429,6 +437,9 @@ class Asistente:
 
     def donde(self, vista=None):
         """Lo pides tu: el proximo punto. Con el arbol abierto te lo marca; si no, deja copiado lo que hay que buscar en el."""
+        falta = self.falta_leer()
+        if falta:
+            return falta
         v = self.vista.en_arbol(vista) if self.vista else None
         if v and v["hab"] is not None:
             self.reg.d["libres"] = v["hab"]  # lo que dice el juego manda sobre lo que se conto en el registro
@@ -462,6 +473,9 @@ class Asistente:
     def gemas(self, vista=None):
         """Lo pides tu. En la ventana de tallado, te marca que gema elegir. Fuera de ella: primero las habilidades; si repites
         antes de 90 segundos, sus niveles y luego los soportes."""
+        falta = self.falta_leer()
+        if falta:
+            return falta
         c = self.vista.en_tallado(vista) if self.vista else None
         if c:
             self.tallando = time.time()
@@ -498,14 +512,22 @@ class Asistente:
             self.vista.puesto(self.textos.get(cual))  # ese ya esta: se quita su marca
         self.aplicar([[cual, pone]])
 
+    def como_voy(self):
+        return self.falta_leer() or consejos.como_voy(dict(self.e, nivel=max(self.e["nivel"], self.reg.d["nivel"] or 0)), self.reg.d["libres"], self.reg.d)
+
+    def que_hago(self):
+        return consejos.que_hago(self.reg.d["zona"], self.reg.d["visitadas"], self.e, self.nombres, None if self.falta_leer() else self.reg.d)
+
     def ganados(self, n):
+        if self.falta_leer():
+            return None
         libres = max(n, self.reg.d["libres"])
         t = T("Ganaste {}, tienes {}", consejos.puntos(n), libres) if libres > n else T("Ganaste {}", consejos.puntos(n))
         return con("puntos", consejos.de_puntos(libres, self.e, self.nombres, t, t + "."))
 
     def recordar(self):
         n = self.reg.d["libres"]
-        if n:
+        if n and not self.falta_leer():
             return con("recordar", consejos.de_puntos(n, self.e, self.nombres, T("Tienes {} sin usar", consejos.puntos(n)), T("Tienes {} sin usar", consejos.puntos(n)) + "."))
 
     def leer_arbol(self):
@@ -542,7 +564,7 @@ class Asistente:
         self.leer_nombres()
         guia = self.su_guia(nombre)
         print(f"  Personaje: {antes} -> {nombre}", flush=True)
-        if not avisar:
+        if not avisar or not antes:  # el primero que veo no es un cambio
             return None
         nivel = self.reg.d["nivel"] or (self.e or {}).get("nivel")
         lineas = [(T("Antes seguía a {}. Ahora sigo a {}, nivel {}", antes, nombre, nivel) if nivel else T("Antes seguía a {}. Ahora sigo a {}", antes, nombre), True)]
@@ -605,7 +627,7 @@ class Asistente:
             if self.reg.en_vivo:
                 break
             time.sleep(0.1)
-        self.e = self.motor.pedir("restaurar", acto=self.reg.d["acto"])
+        self.e = self.motor.pedir("restaurar", acto=self.reg.d["acto"], nivel=self.reg.d["nivel"] or 1)
         n = self.reg.d["nombre"]  # con quien juegas, segun el registro
         if n and n.lower() != nucleo.CFG["personaje"].lower():
             self.otro(n, avisar=False)
@@ -632,6 +654,8 @@ class Asistente:
         self.tareas.put((self.completar_guia, ()))
         if err == "sin_sesion":  # ya lo dice su propio aviso
             return None
+        if self.falta_leer():
+            return con("inicio", self.falta_leer())
         if err and err != "frenado":  # frenado: se leyo hace poco, los datos guardados estan al dia
             c["lineas"].append((T("No pude leer tu personaje ahora: uso los últimos datos guardados."), False))
         return con("inicio", c)
@@ -663,23 +687,25 @@ class Asistente:
         return None
 
     def evaluar(self, o):
-        en_bruto = consejos.BRUTO.match(o.get("cosa") or o["nombre"])  # en espanol o, si el jugador lo prefiere, en ingles
+        en_bruto, falta = consejos.BRUTO.match(o.get("cosa") or o["nombre"]), self.falta_leer()  # en espanol o, si el jugador lo prefiere, en ingles
+        if falta and (en_bruto or o.get("gema")):
+            return con("objetos", falta)
         if en_bruto:
             self.tallando = time.time()  # vas a tallarla: que al abrir la ventana ya se sepa lo que llevas
             self.cat = getattr(self, "cat", None) or self.motor.pedir("catalogo")
             return con("objetos", consejos.de_bruto(en_bruto, self.mis_gemas(), self.cat))
         supuestos = self.suponer()
-        if "Essence of" in (o.get("cosa") or ""):
+        if "Essence of" in (o.get("cosa") or "") and not falta:
             r = self.motor.pedir("esencia", nombre=o["cosa"])
             if "error" not in r:
                 return con("objetos", consejos.de_esencia(o, r, max(r.get("nivel") or 0, self.reg.d["nivel"] or 0)))
-        r = self.motor.pedir("objeto", crudo=o["crudo"]) if o.get("crudo") and o["identificado"] and consejos.GUIA.sirve(o["categoria"]) else None
+        r = self.motor.pedir("objeto", crudo=o["crudo"]) if o.get("crudo") and o["identificado"] and consejos.GUIA.sirve(o["categoria"]) and not falta else None
         if r and not r.get("error"):
             r["nivel"] = max(r.get("nivel") or 0, self.reg.d["nivel"] or 0)  # tu nivel de ahora, segun el juego (la cuenta puede ir atrasada)
-        frasco = self.motor.pedir("frasco", crudo=o["crudo"]) if o.get("crudo") and o.get("categoria") == "Flask" else None
+        frasco = self.motor.pedir("frasco", crudo=o["crudo"]) if o.get("crudo") and o.get("categoria") == "Flask" and not falta else None
         if frasco and not frasco.get("error"):
             frasco["nivel"] = max(frasco.get("nivel") or 0, self.reg.d["nivel"] or 0)  # tu nivel de ahora, segun el juego
-        c = consejos.de_objeto(o, r, self.e, frasco)
+        c = consejos.de_objeto(o, r, dict(self.e, equipo=[]) if falta else self.e, frasco)
         if c and c.get("caso") in ("ponte", "poco"):
             self.puestos[c["hueco"]] = (time.time(), o)  # si te lo pones, lo sabre aunque tu cuenta tarde en mostrarlo
         if c and supuestos:
@@ -703,6 +729,8 @@ class Asistente:
         antes = self.e["objetivoGemas"]["paso"]
         time.sleep(3)
         self.importar()
+        if self.falta_leer():
+            return None
         self.e["nivel"] = max(self.e["nivel"], n)
         libres = max(1, self.reg.d["libres"])
         c = consejos.de_puntos(libres, self.e, self.nombres, T("Nivel {}: tienes {}", n, consejos.puntos(libres)), T("Nivel {}. Tienes {}.", n, consejos.puntos(libres)))
@@ -866,8 +894,7 @@ def main():
         nonlocal libre, ultimo
         mirar = {"puntos": "arbol", "gemas": "gemas"}  # los unicos atajos que usan la pantalla, si esas marcas estan encendidas
         pedidos = {"puntos": a.donde,
-                   "gemas": a.gemas, "resumen": lambda: consejos.como_voy(dict(a.e, nivel=max(a.e["nivel"], a.reg.d["nivel"] or 0)), a.reg.d["libres"], a.reg.d),
-                   "ahora": lambda: consejos.que_hago(a.reg.d["zona"], a.reg.d["visitadas"], a.e, a.nombres, a.reg.d), "ayuda": consejos.ayuda}
+                   "gemas": a.gemas, "resumen": a.como_voy, "ahora": a.que_hago, "ayuda": consejos.ayuda}
         for linea in sys.stdin:
             p = linea.split()
             if p == ["salir"]:

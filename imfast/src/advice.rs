@@ -725,7 +725,11 @@ pub fn of_item(o: &Item, r: Option<&Json>, e: &Json, flask: Option<&Json>) -> Op
         return Some(Card::new(T!("Identifícalo primero"), INFO, vec![name, (T!("Luego vuelve a copiarlo."), None)]));
     }
     let Some(r) = r.filter(|r| !r.yes("error") && !r.list("opciones").is_empty()) else {
-        return Some(Card::new(T!("No pude calcularlo"), DOUBT, vec![name]));
+        let mut lines = vec![name];
+        if o.rarity == "UNIQUE" {
+            lines.extend(of_unique(o).0);
+        }
+        return Some(Card::new(T!("No pude calcularlo"), DOUBT, lines));
     };
     let level = e.num("nivel");
     let goal = if level < 65.0 { 30.0 } else { 75.0 };
@@ -1435,6 +1439,12 @@ pub fn unlinked(read: f64) -> Card {
         voice += &format!(" {}", T!("Mientras tanto uso tus datos {}.", ago(read)));
     }
     Card::new(T!("Falta conectar tu cuenta"), DOUBT, lines).say(voice).foot(T!("Hay que conectarla cada 7 días"))
+}
+
+/// Your account is connected, but your character could not be read yet, not even once.
+pub fn unread() -> Card {
+    let t = T!("Todavía no pude leer tu personaje");
+    Card::new(t.clone(), DOUBT, vec![(T!("Lo intento otra vez cuando vuelvas al pueblo"), None)]).say(format!("{t}."))
 }
 
 pub fn linked() -> Card {

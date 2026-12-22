@@ -1,47 +1,89 @@
-# Prueba la version publicada como si alguien la usara por primera vez: la baja, la abre, espera a que se prepare, carga una guia y abre un juego de mentira.
-# La ejecuta GitHub en un Windows recien instalado (.github/workflows/check.yml). No es para tu PC: abre y cierra cosas.
+# Prueba una version publicada como si alguien la usara por primera vez: la baja, la abre, espera a que se prepare, carga una guia, abre un juego de mentira y
+# usa los atajos, en los dos modos. Con $env:TAG prueba esa version, aunque todavia no se le ofrezca a nadie, y tambien que la anterior se actualice sola a ella.
+# La ejecuta GitHub en un Windows recien instalado (.github/workflows/check.yml). No es para tu PC: abre y cierra cosas y aprieta teclas.
 param([string]$Guia = 'https://maxroll.gg/poe2/build-guides/lightning-arrow-deadeye-leveling-build-guide')
-$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.Encoding]::UTF8
+$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $t = $env:RUNNER_TEMP; if (-not $t) { throw 'Esto es para GitHub' }
-$en = "$t\PoE2 Assistant"; $fotos = "$t\fotos"; $script:mal = 0
+$casa = 'https://github.com/Naxs0/poe2-assistant/releases'; $ultima = "$casa/latest/download"; $esta = if ($env:TAG) { "$casa/download/$env:TAG" } else { $ultima }
+$fotos = "$t\fotos"; $registro = "$t\juego\logs\Client.txt"; $script:mal = 0
 New-Item -ItemType Directory -Force $fotos, "$t\juego\logs", "$([Environment]::GetFolderPath('MyDocuments'))\My Games\Path of Exile 2" | Out-Null
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+
 function Caso($que, $bien, $dato) { if (-not $bien) { $script:mal++ }; Write-Host ('{0} {1}  {2}' -f $(if ($bien) { 'BIEN' } else { 'MAL ' }), $que, $dato) }
-function Espera([scriptblock]$que, [int]$segundos) { $r = [Diagnostics.Stopwatch]::StartNew(); while ($r.Elapsed.TotalSeconds -lt $segundos) { if (& $que) { return [Math]::Max(0.1, [Math]::Round($r.Elapsed.TotalSeconds, 1)) }; Start-Sleep -Milliseconds 250 } }
+function Espera([scriptblock]$que, [int]$segundos) { $r = [Diagnostics.Stopwatch]::StartNew(); while ($r.Elapsed.TotalSeconds -lt $segundos) { if (& $que) { return [Math]::Max(0.1, [Math]::Round($r.Elapsed.TotalSeconds, 1)) }; Start-Sleep -Milliseconds 200 } }
+function Texto($f) { if (Test-Path $f) { $s = New-Object IO.StreamReader ([IO.File]::Open($f, 'Open', 'Read', 'ReadWrite')); try { $s.ReadToEnd() } finally { $s.Dispose() } } else { '' } }
 function Foto($n) {
     $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
     $g = [Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0, 0, 0, 0, $b.Size); $g.Dispose(); $i.Save("$fotos\$n.png")
 }
-function Texto($f) { if (Test-Path $f) { $s = New-Object IO.StreamReader ([IO.File]::Open($f, 'Open', 'Read', 'ReadWrite')); try { $s.ReadToEnd() } finally { $s.Dispose() } } else { '' } }
-function Guias($orden, $entrada) { $env:PATH += ";$en\pob"; Push-Location $en; try { $entrada | & "$en\imfast\imfast.exe" guides $orden.Split(' ') | Out-String } finally { Pop-Location } }
+function Instalar($de, $en) { Invoke-WebRequest "$de/PoE2-Assistant.zip" -OutFile "$en.zip" -UseBasicParsing; Expand-Archive "$en.zip" $en }
+function Abrir($en, $lista) { $env:POE2_ACTUALIZAR = "$lista/update.txt"; Start-Process "$en\PoE2 Assistant.exe" -PassThru }
+function Cerrar { Get-Process 'PoE2 Assistant' -ErrorAction SilentlyContinue | Stop-Process -Force; Espera { -not (Get-Process 'PoE2 Assistant', imfast, piper -ErrorAction SilentlyContinue) } 10 | Out-Null }
+function Preparada($en) { Espera { (Test-Path "$en\pob\lua51.dll") -and (Test-Path "$en\voz\piper\piper.exe") -and (Test-Path "$en\voz\voces\*.onnx") -and (Test-Path "$en\voz\voces\*.json") } 300 }
+function Version($en) { (Get-Content "$en\version.txt").Trim() }
+function Guias($orden, $entrada) { Push-Location $en; try { $entrada | & "$en\imfast\imfast.exe" guides $orden.Split(' ') | Out-String } finally { Pop-Location } }
+function Avisos { @((Texto "$en\datos\asistente.log") -split "`r?`n" | Where-Object { $_ -match '^\S+\s+> ' }) }
+function Anota($que) { [IO.File]::AppendAllText($registro, "$(Get-Date -Format 'yyyy/MM/dd HH:mm:ss') 1 1 $que`r`n") }
+# Hace algo y espera el aviso que tiene que salir.
+function Avisa($que, [scriptblock]$hacer, $debe) {
+    $antes = (Avisos).Count; & $hacer
+    $s = Espera { (Avisos).Count -gt $antes } 12; Start-Sleep -Milliseconds 700
+    $dijo = (Avisos | Select-Object -Skip $antes) -join ' / '
+    Caso $que ($s -and $dijo -match $debe) "$s s; $dijo"
+}
+function Jugar($modo) {
+    [IO.File]::WriteAllText($registro, ''); Anota '[DEBUG Client 1] Generating level 1 area "G1_1" with seed 1'
+    $juego = Start-Process "$t\juego\PathOfExile_prueba.exe" -PassThru
+    Avisa "${modo}: se enciende con el juego y dice que falta la cuenta" { } "account isn't connected"
+    Start-Sleep 1; Foto "$modo-jugando"
+    Avisa "${modo}: entras a otra zona" { Anota '[DEBUG Client 1] Generating level 1 area "G1_2" with seed 1' } 'Clearfell'
+    $n = (Avisos).Count; Anota '[INFO Client 1] : Tester (Ranger) is now level 2'; Start-Sleep 6
+    Caso "${modo}: subes de nivel sin la cuenta y no inventa nada" ((Avisos).Count -eq $n) ((Avisos | Select-Object -Skip $n) -join ' / ')
+    Avisa "${modo}: Ctrl+Alt+Q" { [Windows.Forms.SendKeys]::SendWait('^%q') } 'Clearfell'
+    foreach ($k in 'w', 'e', 'r') { Avisa "${modo}: Ctrl+Alt+$($k.ToUpper())" { [Windows.Forms.SendKeys]::SendWait("^%$k") } "account isn't connected" }
+    Avisa "${modo}: Ctrl+Alt+A" { [Windows.Forms.SendKeys]::SendWait('^%a') } 'shortcuts'
+    Avisa "${modo}: copias un objeto" { Set-Clipboard "Item Class: Stackable Currency`r`nRarity: Currency`r`nDivine Orb`r`n--------`r`nStack Size: 1/10`r`n--------`r`nRandomises the values of the random modifiers on an item`r`n" } 'Divine Orb|Worth|exalts'
+    Foto "$modo-objeto"
+    Caso "${modo}: sin errores" ((Texto "$en\datos\asistente.log") -notmatch 'Traceback|panicked|Something went wrong|Error:') ''
+    Stop-Process -Id $juego.Id
+    Caso "${modo}: se apaga con el juego" (Espera { -not (Get-CimInstance Win32_Process -Filter "Name='imfast.exe' or Name='python.exe'" | Where-Object CommandLine -match '--app') } 45) ''
+}
 
-Invoke-WebRequest 'https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip' -OutFile "$t\app.zip" -UseBasicParsing
-Expand-Archive "$t\app.zip" $en
-"Version $((Get-Content "$en\version.txt").Trim()), $([Environment]::OSVersion.VersionString), idioma $((Get-UICulture).Name)"
-$app = Start-Process "$en\PoE2 Assistant.exe" -PassThru
-Start-Sleep 3; Foto '1-preparando'
-$s = Espera { (Test-Path "$en\pob\lua51.dll") -and (Test-Path "$en\voz\piper\piper.exe") -and (Test-Path "$en\voz\voces\*.onnx") } 300
-Start-Sleep 4; Foto '2-lista'
+Add-Type -OutputAssembly "$t\juego\PathOfExile_prueba.exe" -OutputType WindowsApplication -TypeDefinition 'class Juego { static void Main() { System.Threading.Thread.Sleep(600000); } }'
+"$([Environment]::OSVersion.VersionString), idioma $((Get-UICulture).Name)"
+
+if ($env:TAG) {
+    $en = "$t\anterior"; Instalar $ultima $en; $v = Version $en
+    $null = Abrir $en $ultima; $null = Preparada $en; Start-Sleep 5; Cerrar
+    $null = Abrir $en $esta
+    $s = Espera { "v$(Version $en)" -eq $env:TAG } 90; Start-Sleep 6
+    Caso "la $v se actualiza sola a $env:TAG" ($s -and (Get-Process 'PoE2 Assistant' -ErrorAction SilentlyContinue)) "$s s; $((Texto "$en\datos\actualizar\actualizar.log") + (Texto "$en\datos\actualizar.log"))"
+    Cerrar
+}
+
+$en = "$t\PoE2 Assistant"; Instalar $esta $en; $env:PATH += ";$en\pob"
+"Version $(Version $en)"
+$app = Abrir $en $esta; Start-Sleep 2; Foto '1-preparando'
+$s = Preparada $en; Start-Sleep 5; Foto '2-lista'
 Caso 'baja sola lo que pesa y queda abierta' ($s -and -not $app.HasExited) "$s s; $((Get-ChildItem "$en\voz\voces" -ErrorAction SilentlyContinue).Name -join ', ')"
-
+$r = Guias 'cargar -' 'hello'
+Caso 'algo que no es una guia: lo explica' ($r -match '(?m)^ERROR .*Path of Building') $r.Trim()
 $r = Guias 'cargar -' $Guia
-Caso 'carga una guia desde su enlace' ($r -match '(?m)^LISTO') (($r.Trim() -split "`n")[-1])
+Caso 'carga la primera guia desde su enlace' ($r -match '(?m)^LISTO') (($r.Trim() -split "`n")[-1])
 $r = Guias 'filtro' ''
 Caso 'crea el filtro' ($r -match '(?m)^LISTO') (($r.Trim() -split "`n")[-1])
 $voz = (Get-ChildItem "$en\voz\voces\*.onnx")[0].FullName
 cmd /c "echo The assistant is ready.| ""$en\voz\piper\piper.exe"" -m ""$voz"" -f ""$t\voz.wav"" 2>nul" | Out-Null
 Caso 'la voz habla' ((Test-Path "$t\voz.wav") -and (Get-Item "$t\voz.wav").Length -gt 30000) ''
-
-Add-Type -OutputAssembly "$t\juego\PathOfExile_prueba.exe" -OutputType WindowsApplication -TypeDefinition 'class Juego { static void Main() { System.Threading.Thread.Sleep(600000); } }'
-[IO.File]::WriteAllText("$t\juego\logs\Client.txt", "$(Get-Date -Format 'yyyy/MM/dd HH:mm:ss') 1 1 [INFO Client 1] : Tester (Ranger) is now level 2`r`n")
-$juego = Start-Process "$t\juego\PathOfExile_prueba.exe" -PassThru
-$s = Espera { (Texto "$en\datos\asistente.log") -match '> ' } 40
-Start-Sleep 2; Foto '3-jugando'
-Caso 'se enciende con el juego y avisa' $s "$s s; $(((Texto "$en\datos\asistente.log") -split "`n" | Where-Object { $_ -match '> ' } | Select-Object -First 1))"
-Stop-Process -Id $juego.Id
-Caso 'se apaga con el juego' (Espera { -not (Get-Process imfast -ErrorAction SilentlyContinue) } 30) ''
+Jugar "I'mFast"
 Caso 'y sigue lista para la proxima' (-not $app.HasExited) ''
-Stop-Process -Id $app.Id
-foreach ($f in 'actualizar.log', 'asistente.log', 'motor.log') { "---- $f"; Texto "$en\datos\$f" }
+Cerrar
+
+python -m pip install --quiet --disable-pip-version-check numpy scipy pillow
+$c = Get-Content "$en\config.json" -Raw -Encoding UTF8 | ConvertFrom-Json; $c.modo = 'normal'; [IO.File]::WriteAllText("$en\config.json", ($c | ConvertTo-Json -Depth 9))
+$null = Abrir $en $esta; Start-Sleep 3
+Jugar 'Normal'
+Cerrar
+Get-ChildItem "$en\datos\*.log", "$en\datos\actualizar\*.log" -ErrorAction SilentlyContinue | ForEach-Object { "---- $($_.Name)"; (Texto $_.FullName) -split "`r?`n" | Where-Object { $_ -notmatch 'not found\.\.\.|^missing node' } }
 "$script:mal fallos"
 exit $script:mal

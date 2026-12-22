@@ -3,8 +3,10 @@
   python herramientas/publicar.py            arma los paquetes y la lista firmada en salida/
   python herramientas/publicar.py --subir    ademas los publica en GitHub (hace falta `gh`, con la cuenta puesta)
 
-Antes: subir el numero de version.txt, compilar imfast y, solo si trae algo grande que contar, agregarlo a novedades.json. Despues GitHub la instala
-en un Windows limpio y la prueba (.github/workflows/check.yml).
+Antes: subir el numero de version.txt, compilar imfast, subir el codigo y, solo si trae algo grande que contar, agregarlo a novedades.json.
+
+Al subirla, primero queda como version previa: nadie la recibe. GitHub la instala en un Windows limpio y la prueba (.github/workflows/check.yml), y solo si
+todo anda bien pasa a ser la ultima, que es la que bajan las aplicaciones instaladas.
 
 La aplicacion baja update.txt de la ultima version publicada. La primera linea es la firma de todo lo demas: sin la clave privada nadie puede hacer que las
 aplicaciones instaladas se actualicen, ni siquiera entrando a la cuenta de GitHub. La clave vive fuera de esta carpeta (~/.poe2-assistant); si se pierde,
@@ -21,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -88,6 +91,21 @@ def anterior(url):
         raise
 
 
+def git(*orden):
+    return subprocess.run(["git", "-C", RAIZ, *orden], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def probada(etiqueta):
+    """Espera a que GitHub la pruebe en un Windows limpio."""
+    print("  GitHub la esta probando en un Windows limpio...", flush=True)
+    for _ in range(30):
+        r = subprocess.run(["gh", "run", "list", "-R", CASA, "--workflow", "check", "--event", "release", "--branch", etiqueta, "--json", "databaseId"], capture_output=True, text=True, check=True)
+        if json.loads(r.stdout):
+            return subprocess.run(["gh", "run", "watch", str(json.loads(r.stdout)[0]["databaseId"]), "-R", CASA, "--exit-status", "--interval", "10"], capture_output=True).returncode == 0
+        time.sleep(3)
+    return False
+
+
 def programa(salida):
     d = {}
     for carpeta, cuales in CONTENIDO:
@@ -126,6 +144,8 @@ def main():
     a.add_argument("--chico", action="store_true", help="para las pruebas: sin las partes que pesan")
     a = a.parse_args()
     version = leer("version.txt").decode().strip()
+    if a.subir and (git("status", "--porcelain") or git("rev-parse", "HEAD") != git("ls-remote", "origin", "main").split("\t")[0]):
+        sys.exit("Falta subir el codigo: lo publicado tiene que salir de lo que esta en GitHub")
     antes = {} if a.desde else anterior(CASA)
     shutil.rmtree(a.salida, ignore_errors=True)
     os.makedirs(a.salida)
@@ -181,8 +201,12 @@ def main():
                             "(MIT license, included), without the drawings and with its own updater switched off: here it only does the math."], check=True)
         subprocess.run(["gh", "release", "upload", "parts", *grandes, "-R", CASA], check=True)
     notas = os.path.join(RAIZ, "notas", f"v{version}.md")
-    subprocess.run(["gh", "release", "create", "v" + version, os.path.join(a.salida, PROGRAMA), os.path.join(a.salida, "update.txt"), "-R", CASA, "--title", "v" + version,
-                    *(["--notes-file", notas] if os.path.exists(notas) else ["--generate-notes"])], check=True)
+    subprocess.run(["gh", "release", "create", "v" + version, os.path.join(a.salida, PROGRAMA), os.path.join(a.salida, "update.txt"), "-R", CASA, "--title", "v" + version, "--prerelease",
+                    "--target", git("rev-parse", "HEAD"), *(["--notes-file", notas] if os.path.exists(notas) else ["--generate-notes"])], check=True)
+    if not probada("v" + version):
+        sys.exit(f"La {version} no paso la prueba: queda como previa y nadie la recibe. Mira {CASA}/actions")
+    subprocess.run(["gh", "release", "edit", "v" + version, "-R", CASA, "--prerelease=false", "--latest"], check=True)
+    print(f"  La {version} paso la prueba y ya es la ultima.")
 
 
 if __name__ == "__main__":

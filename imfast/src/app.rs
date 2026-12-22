@@ -347,13 +347,17 @@ impl App {
             Ask::Points(shot) => self.where_to_put(shot),
             Ask::Skills(shot) => self.skills(shot),
             Ask::Summary => {
+                if let Some(c) = self.never_read() {
+                    return Ok(Some(c));
+                }
                 let (mut e, d) = (self.character().as_ref().clone(), self.log.sheet());
                 e["nivel"] = e.int("nivel").max(d.level.unwrap_or(0)).into();
                 Ok(Some(advice::summary(&e, d.free, Some(&d))))
             }
             Ask::Now => {
                 let d = self.log.sheet();
-                Ok(advice::what_now(d.zone.as_deref().unwrap_or(""), &d.visited, &self.character(), Some(&d)))
+                let sheet = if self.never_read().is_some() { None } else { Some(&d) };
+                Ok(advice::what_now(d.zone.as_deref().unwrap_or(""), &d.visited, &self.character(), sheet))
             }
             Ask::Help => Ok(Some(advice::help())),
         }
@@ -386,6 +390,12 @@ impl App {
     fn known(&self) -> (Arc<Json>, Arc<Nodes>) {
         let s = lock(&self.state);
         (s.e.clone(), s.nodes.clone())
+    }
+
+    /// What to answer while your account has never been read. Until then the engine has a sample character: nothing in it is yours.
+    fn never_read(&self) -> Option<Card> {
+        let s = lock(&self.state);
+        (s.e.text("origen") == "ejemplo").then(|| if s.unlinked != 0 { advice::unlinked(0.0) } else { advice::unread() })
     }
 
     fn read_account(self: &Arc<Self>, hurry: bool) -> Result<Reading, String> {
@@ -645,6 +655,9 @@ impl App {
 
     /// The next point. With the tree open, it is marked; if not, it leaves copied what to search for in it.
     fn where_to_put(&self, shot: Option<Shot>) -> Outcome {
+        if let Some(c) = self.never_read() {
+            return Ok(Some(c));
+        }
         let seen = self.look_at_tree(shot);
         if let Some(n) = seen.as_ref().and_then(|s| s.skill) {
             self.log.get().d_mut().free = n; // what the game says rules over what was counted in the log
@@ -683,6 +696,9 @@ impl App {
 
     /// In the cutting window, marks which gem to choose. Out of it: first the skills; if you repeat before 90 seconds, their levels and then the supports.
     fn skills(self: &Arc<Self>, shot: Option<Shot>) -> Outcome {
+        if let Some(c) = self.never_read() {
+            return Ok(Some(c));
+        }
         if let Some((c, seen, area)) = self.look_at_cutting(shot)? {
             let (since, read) = {
                 let mut s = lock(&self.state);
@@ -774,14 +790,18 @@ impl App {
 
     fn judge(&self, o: &Arc<Item>) -> Outcome {
         const KIND: &str = "objetos";
-        if let Some((kind, level)) = advice::uncut(o.thing.as_ref().unwrap_or(&o.name)) {
+        let (uncut, unknown) = (advice::uncut(o.thing.as_ref().unwrap_or(&o.name)), self.never_read());
+        if let Some(c) = unknown.clone().filter(|_| uncut.is_some() || o.gem.is_some()) {
+            return Ok(Some(c.kind(KIND)));
+        }
+        if let Some((kind, level)) = uncut {
             lock(&self.state).cutting = now(); // you are about to cut it: when the window opens, what you carry is already known
             let gems = self.my_gems()?;
             return Ok(advice::of_uncut(kind, level, &gems, &self.sight()?.0.cat).map(|c| c.kind(KIND)));
         }
         let assumed = self.assume()?;
         let mine = self.log.get().d().level.unwrap_or(0); // your level now, as the game says (the account can be late)
-        let essence = o.thing.as_ref().filter(|t| t.contains("Essence of"));
+        let essence = o.thing.as_ref().filter(|t| t.contains("Essence of") && unknown.is_none());
         if let Some(name) = essence {
             let r = self.engine.ask("esencia", json!({"nombre": name}))?;
             if error_of(&r).is_none() {
@@ -794,16 +814,20 @@ impl App {
             }
             r
         };
-        let wearable = o.identified && guide::active().uses(&o.category);
+        let wearable = o.identified && guide::active().uses(&o.category) && unknown.is_none();
         let r = match &o.raw {
             Some(raw) if wearable => Some(with_level(self.engine.ask("objeto", json!({"crudo": raw}))?)),
             _ => None,
         };
         let flask = match &o.raw {
-            Some(raw) if o.category == "Flask" => Some(with_level(self.engine.ask("frasco", json!({"crudo": raw}))?)),
+            Some(raw) if o.category == "Flask" && unknown.is_none() => Some(with_level(self.engine.ask("frasco", json!({"crudo": raw}))?)),
             _ => None,
         };
-        let Some(mut c) = advice::of_item(o, r.as_ref(), &self.character(), flask.as_ref()) else { return Ok(None) };
+        let mut e = self.character();
+        if unknown.is_some() {
+            Arc::make_mut(&mut e)["equipo"] = json!([]);
+        }
+        let Some(mut c) = advice::of_item(o, r.as_ref(), &e, flask.as_ref()) else { return Ok(None) };
         if ["ponte", "poco"].contains(&c.case) {
             // if you put it on, I will know even if your account takes a while to show it
             let mut s = lock(&self.state);
@@ -850,6 +874,9 @@ impl App {
         let before = step(self);
         std::thread::sleep(Duration::from_secs(3));
         self.read_account(false)?;
+        if self.never_read().is_some() {
+            return Ok(None);
+        }
         {
             let mut s = lock(&self.state);
             let e = Arc::make_mut(&mut s.e);
@@ -869,6 +896,9 @@ impl App {
     }
 
     fn earned(&self, n: i64) -> Outcome {
+        if self.never_read().is_some() {
+            return Ok(None);
+        }
         let (free, (e, nodes)) = (n.max(self.log.get().d().free), self.known());
         let t = if free > n { T!("Ganaste {}, tienes {}", advice::points(n), free) } else { T!("Ganaste {}", advice::points(n)) };
         Ok(Some(advice::of_points(free, &e, &nodes, &t, &format!("{t}.")).kind("puntos")))
@@ -877,12 +907,12 @@ impl App {
     pub fn remind(&self) -> Outcome {
         let (n, (e, nodes)) = (self.log.get().d().free, self.known());
         let t = T!("Tienes {} sin usar", advice::points(n));
-        Ok((n != 0).then(|| advice::of_points(n, &e, &nodes, &t, &format!("{t}.")).kind("recordar")))
+        Ok((n != 0 && self.never_read().is_none()).then(|| advice::of_points(n, &e, &nodes, &t, &format!("{t}.")).kind("recordar")))
     }
 
     /// You entered another act: if you left permanent rewards behind, it is the best moment to go back.
     fn new_act(self: &Arc<Self>) -> Outcome {
-        if let Reading::Failed(_) = self.read_account(true)? {
+        if matches!(self.read_account(true)?, Reading::Failed(_)) || self.never_read().is_some() {
             return Ok(None); // without fresh data nothing is claimed
         }
         let l: Vec<_> = advice::missing_rewards(&self.log.sheet(), &self.character()).into_iter().filter(|x| x.1).collect();
@@ -924,8 +954,8 @@ impl App {
         self.read_names()?;
         let guide = self.its_guide(name)?;
         println!("  Personaje: {before} -> {name}");
-        if !tell {
-            return Ok(None);
+        if !tell || before.is_empty() {
+            return Ok(None); // the first one I see is not a change
         }
         let (e, d, g) = (self.character(), self.log.sheet(), guide::active());
         let level = d.level.filter(|n| *n != 0).or_else(|| e.opt("nivel").map(as_int));
@@ -971,10 +1001,12 @@ impl App {
         if std::mem::take(&mut lock(&self.state).quiet_change) {
             return Ok(None);
         }
-        let (e, g) = (self.character(), guide::active());
-        let points = T!("Llevas {} de {} puntos", show(&e["guia"]["hechos"]), show(&e["guia"]["total"]));
-        let mut c = Card::new(T!("Guía cambiada"), GOOD, vec![line(show(&g.d["nombre"]), None), line(points, None)]).say(T!("Guía cambiada. Ya sigo la nueva."));
-        if g.d.yes("ascendencia") && e.get("clase") != g.d.get("clase") {
+        let (e, g, yours) = (self.character(), guide::active(), self.never_read().is_none());
+        let mut c = Card::new(T!("Guía cambiada"), GOOD, vec![line(show(&g.d["nombre"]), None)]).say(T!("Guía cambiada. Ya sigo la nueva."));
+        if yours {
+            c.lines.push(line(T!("Llevas {} de {} puntos", show(&e["guia"]["hechos"]), show(&e["guia"]["total"])), None));
+        }
+        if yours && g.d.yes("ascendencia") && e.get("clase") != g.d.get("clase") {
             c.lines.push(line(T!("Ojo: es para {} y tu personaje es {}", names::class(g.d.text("clase")), names::class(e.text("clase"))), Some(false)));
             c.voice = T!("Guía cambiada. Ojo: es para otra clase de personaje.");
         }
@@ -1054,7 +1086,7 @@ impl App {
             std::thread::sleep(Duration::from_millis(50));
         }
         let d = self.log.sheet();
-        let e = self.engine.ask("restaurar", json!({"acto": d.act}))?;
+        let e = self.engine.ask("restaurar", json!({"acto": d.act, "nivel": d.level.filter(|n| *n != 0).unwrap_or(1)}))?;
         lock(&self.state).set(e);
         if let Some(n) = d.name.filter(|n| !n.is_empty() && n.to_lowercase() != setting_text("personaje", "").to_lowercase()) {
             self.other(&n, false)?;
@@ -1078,10 +1110,13 @@ impl App {
         }
         self.task(|a| a.sight().map(|_| None)); // so that the first shortcut already answers fast
         self.task(|a| a.complete_guide());
-        if let Reading::Failed(e) = reading {
-            if e == NO_SESSION {
-                return Ok(None); // its own notice already says it
-            }
+        if matches!(&reading, Reading::Failed(e) if e == NO_SESSION) {
+            return Ok(None); // its own notice already says it
+        }
+        if let Some(c) = self.never_read() {
+            return Ok(Some(c.kind("inicio")));
+        }
+        if let Reading::Failed(_) = reading {
             // if it was only held back, it was read a moment ago: the saved data is up to date
             c.lines.push(line(T!("No pude leer tu personaje ahora: uso los últimos datos guardados."), Some(false)));
         }

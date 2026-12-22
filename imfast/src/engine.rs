@@ -1,4 +1,5 @@
 //! Path of Building without a window: runs in its own process (this same program with --engine) and answers one JSON line for each order.
+use crate::T;
 use crate::data::{self, Json};
 use std::io::{BufRead, BufReader, Write};
 use std::os::windows::process::CommandExt;
@@ -66,7 +67,7 @@ impl Engine {
         let r = Running { child, orders, answers };
         match r.answers.recv_timeout(LIMIT) {
             Ok(t) if t == "LISTO" => Ok(r),
-            _ => Err("El motor se cerro. Mira datos/motor.log".into()),
+            _ => Err(T!("El motor se cerró. Mira datos/motor.log")),
         }
     }
 
@@ -87,7 +88,7 @@ impl Engine {
             Ok(t) => serde_json::from_str(&t).map_err(|e| e.to_string()),
             Err(_) => {
                 *running = None; // it broke or got stuck: the next order starts another one
-                Err("El motor se cerro. Mira datos/motor.log".into())
+                Err(T!("El motor se cerró. Mira datos/motor.log"))
             }
         }
     }

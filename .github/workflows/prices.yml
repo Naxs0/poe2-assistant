@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 herramientas/precios.py "$RUNNER_TEMP/prices.json" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/data/prices.json"
       - run: |
           [ -f "$RUNNER_TEMP/prices.json" ] || exit 0

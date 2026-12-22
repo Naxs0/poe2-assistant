@@ -12,6 +12,8 @@ import sys
 import threading
 import time
 
+from idioma import T
+
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # la carpeta de la aplicacion
 CFG = json.load(open(os.path.join(AQUI, "config.json"), encoding="utf-8"))
 CFG.setdefault("personaje", "")
@@ -38,7 +40,7 @@ class Motor:
         for linea in self.proc.stdout:
             if linea.startswith(prefijo):
                 return linea[2:].strip()
-        raise RuntimeError("El motor se cerro. Mira datos/motor.log")
+        raise RuntimeError(T("El motor se cerró. Mira datos/motor.log"))
 
     def pedir(self, orden, limite=90, **datos):
         with self.candado:

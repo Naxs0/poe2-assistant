@@ -119,8 +119,8 @@ local function leer(ruta) local f = io.open(ruta, "rb") if not f then return end
 local function escribir(ruta, s) local f = assert(io.open(ruta, "wb")) f:write(s) f:close() end
 local guia
 local function cargarGuia()
-	local t = assert(leer("../datos/guia.json"), "falta datos/guia.json")
-	guia = assert(json.decode(t))
+	local t = leer("../datos/guia.json") -- quien empieza aun no tiene ninguna, y el motor hace falta para leer la primera
+	guia = t and json.decode(t) or { etapas = { { desde = 1, pasivos = {}, habilidades = {}, atributos = {} } } }
 end
 cargarGuia()
 local estado = { origen = "ninguno" }
@@ -402,7 +402,7 @@ end
 ---------------------------------------------------------------- Ordenes
 local O = {}
 
--- Personaje de muestra hecho con la propia guia, para que el panel tenga algo antes de la primera importacion.
+-- Personaje de muestra hecho con la propia guia: hasta la primera lectura de la cuenta, el motor necesita uno.
 function O.ejemplo(p)
 	nuevaBuild("Ejemplo")
 	local e = guia.etapas[1]
@@ -585,9 +585,9 @@ function O.importar(p)
 	IGUAL = { firma = firma, acto = acto, foto = f }
 	return f
 end
-function O.restaurar()
+function O.restaurar(p)
 	local xml, e = leer("../datos/personaje.xml"), leer("../datos/personaje.json")
-	if not xml or not e then return O.ejemplo({}) end
+	if not xml or not e then return O.ejemplo({ nivel = p and p.nivel }) end -- nunca se leyo tu cuenta: el asistente lo sabe por "origen" y no contesta con esto
 	nuevaBuild("Personaje", xml)
 	estado = json.decode(e)
 	enemigo()
