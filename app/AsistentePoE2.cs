@@ -516,7 +516,8 @@ class App : ApplicationContext
             if (Vivo())
             {
                 if ((DateTime.Now - arranque).TotalMinutes > 2) { fallos = 0; actualizador.Confirmar(); }
-                if (Version() <= version) return;
+                DateTime v = Version();
+                if (v <= version || (DateTime.Now - v).TotalSeconds < 10) return; // espera a que se termine de guardar
                 Apagar(); // hay una version nueva del asistente: se cambia sola, sin cerrar la aplicacion
             }
             if (asistente != null) { Apagar(); fallos++; }
@@ -599,7 +600,7 @@ class App : ApplicationContext
                 }
         }
         catch (IOException) { }
-        return (DateTime.Now - v).TotalSeconds < 10 ? DateTime.MinValue : v; // espera a que se termine de guardar
+        return v;
     }
 
     void Orden(string t)

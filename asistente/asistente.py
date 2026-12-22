@@ -225,7 +225,9 @@ class Tarjeta:
         self.v.overrideredirect(True)
         self.v.attributes("-topmost", True)
         self.v.attributes("-alpha", 0.0)
+        u.LockSetForegroundWindow(1)  # Tk activa la primera ventana que crea: sin esto, el juego pierde el foco
         self.v.update_idletasks()
+        u.LockSetForegroundWindow(2)
         h = u.GetParent(self.v.winfo_id()) or self.v.winfo_id()
         # sin foco, fuera de alt-tab, con transparencia y transparente a los clics
         u.SetWindowLongW(h, -20, u.GetWindowLongW(h, -20) | 0x08000000 | 0x80 | 0x80000 | 0x20)
