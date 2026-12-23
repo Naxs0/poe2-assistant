@@ -1,9 +1,10 @@
 # Reads the prices of poe.ninja once an hour for every player, as poe.ninja asks for (https://poe.ninja/docs/api).
+# GitHub skips many of the scheduled runs, so it tries every ten minutes, and it does nothing while the published prices are less than an hour old.
 # They end up in the "data" branch, which only has that file and no history.
 name: prices
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "3-59/10 * * * *"
   workflow_dispatch:
 permissions:
   contents: write

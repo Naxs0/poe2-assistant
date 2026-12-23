@@ -60,6 +60,9 @@ def main():
         antes = leer(publicado, 1)
     except (OSError, ValueError):
         antes = {"hora": 0, "liga": None}
+    if time.time() - antes["hora"] < 55 * 60:
+        print("Los precios publicados tienen menos de una hora: a poe.ninja se le pregunta una sola vez por hora")
+        return 0
     try:
         n = precios()
         if not n["cosas"] and n["liga"] == antes["liga"]:  # si la temporada es nueva si vale: sin precios es mejor que los de la anterior
