@@ -4,7 +4,7 @@
 
 Un asistente pequeño que te dice qué hacer mientras juegas Path of Exile 2, siguiendo la guía que a ti te guste. Sirve para cualquier clase y cualquier build, en español y en inglés.
 
-![Cuatro avisos del asistente: dónde va tu punto nuevo, qué gema tallar, unos guantes mejores que los tuyos y qué hacer en la zona a la que acabas de entrar](docs/cards-es.png)
+![El árbol de pasivas del juego con un aro dorado alrededor de Manos ágiles, el punto que sigue en la guía, y un aviso que dice: Ganaste un punto](docs/tree-es.jpg)
 
 **[Descargar la última versión](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip)** · Windows 10 u 11 (64 bits) · Gratis y completa · [Invítame un café](https://ko-fi.com/naxs0)
 
@@ -16,6 +16,8 @@ Un asistente pequeño que te dice qué hacer mientras juegas Path of Exile 2, si
 - **Campaña.** En cada zona nueva te dice qué hacer, qué premio tiene y adónde ir después. También recuerda los premios permanentes que te saltaste.
 - **Filtro de botín.** Crea un filtro de objetos para tu guía, con sonidos para lo que importa.
 - **Voz.** Puede decirte todo con una voz natural, para que no quites los ojos de la pelea.
+
+![Cuatro avisos del asistente: dónde va tu punto nuevo, qué gema tallar, unos guantes mejores que los tuyos y qué hacer en la zona a la que acabas de entrar](docs/cards-es.png)
 
 Solo aconseja: nunca juega por ti.
 

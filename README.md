@@ -4,7 +4,7 @@
 
 A small assistant that tells you what to do next while you play Path of Exile 2, following the build guide you like. It works with any class and any build, in English and in Spanish.
 
-![Four notices of the assistant: where your new point goes, which gem to cut, gloves that are better than yours, and what to do in the area you just entered](docs/cards-en.png)
+![The passive tree of the game with a gold ring around Nimble Hands, the next point of the guide, and a notice that says: You got one point](docs/tree-en.jpg)
 
 **[Download the latest version](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip)** · Windows 10 or 11 (64-bit) · Free and complete · [Buy me a coffee](https://ko-fi.com/naxs0)
 
@@ -16,6 +16,8 @@ A small assistant that tells you what to do next while you play Path of Exile 2,
 - **Campaign.** In each new area it tells you what to do there, what reward it has and where to go next. It also remembers the permanent bonuses you skipped.
 - **Loot filter.** It makes an item filter for your guide, with sounds for the things that matter.
 - **Voice.** It can say everything out loud with a natural voice, so you don't have to take your eyes off the fight.
+
+![Four notices of the assistant: where your new point goes, which gem to cut, gloves that are better than yours, and what to do in the area you just entered](docs/cards-en.png)
 
 It only advises: it never plays for you.
 
