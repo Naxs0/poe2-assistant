@@ -8,9 +8,9 @@ A small assistant that tells you what to do next while you play Path of Exile 2,
 
 **[Download the latest version](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip)** · Windows 10 or 11 (64-bit) · Free and complete · [Buy me a coffee](https://ko-fi.com/naxs0)
 
-**In 30 seconds, with sound.** It's an animation, made with real captures of the game and with the assistant's own marks, notices and voices.
+[![The whole passive tree, three gold lights and the question: Where do they go? Press to watch the video](docs/video-en.jpg)](https://naxs0.github.io/poe2-assistant/)
 
-https://github.com/user-attachments/assets/eb6907b2-dec2-45be-87c5-e71f3d5b9a06
+**[See it in 30 seconds](https://naxs0.github.io/poe2-assistant/)**, with sound. It's an animation, made with real captures of the game and with the assistant's own marks, notices and voices.
 
 ## What it does
 

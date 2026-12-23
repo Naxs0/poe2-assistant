@@ -8,9 +8,9 @@ Un asistente pequeño que te dice qué hacer mientras juegas Path of Exile 2, si
 
 **[Descargar la última versión](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip)** · Windows 10 u 11 (64 bits) · Gratis y completa · [Invítame un café](https://ko-fi.com/naxs0)
 
-**En 30 segundos, con sonido.** Es una animación, hecha con capturas reales del juego y con las marcas, los avisos y las voces del asistente.
+[![El árbol de pasivas entero, tres luces doradas y la pregunta: ¿Dónde los pongo? Tócala para ver el video](docs/video-es.jpg)](https://naxs0.github.io/poe2-assistant/es/)
 
-https://github.com/user-attachments/assets/7e869b35-b2b0-4b87-8bf1-7596c25631c8
+**[Míralo en 30 segundos](https://naxs0.github.io/poe2-assistant/es/)**, con sonido. Es una animación, hecha con capturas reales del juego y con las marcas, los avisos y las voces del asistente.
 
 ## Qué hace
 
