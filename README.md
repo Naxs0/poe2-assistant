@@ -8,6 +8,10 @@ A small assistant that tells you what to do next while you play Path of Exile 2,
 
 **[Download the latest version](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip)** · Windows 10 or 11 (64-bit) · Free and complete · [Buy me a coffee](https://ko-fi.com/naxs0)
 
+**In 30 seconds, with sound.** It's an animation, made with real captures of the game and with the assistant's own marks, notices and voices.
+
+https://github.com/user-attachments/assets/eb6907b2-dec2-45be-87c5-e71f3d5b9a06
+
 ## What it does
 
 - **Passive tree.** When you get a point, it tells you where your guide wants it. Open the tree, press `Ctrl+Alt+W`, and a gold ring marks the exact spot.

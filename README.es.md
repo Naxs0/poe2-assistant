@@ -8,6 +8,10 @@ Un asistente pequeño que te dice qué hacer mientras juegas Path of Exile 2, si
 
 **[Descargar la última versión](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip)** · Windows 10 u 11 (64 bits) · Gratis y completa · [Invítame un café](https://ko-fi.com/naxs0)
 
+**En 30 segundos, con sonido.** Es una animación, hecha con capturas reales del juego y con las marcas, los avisos y las voces del asistente.
+
+https://github.com/user-attachments/assets/7e869b35-b2b0-4b87-8bf1-7596c25631c8
+
 ## Qué hace
 
 - **Árbol de pasivas.** Cuando ganas un punto, te dice dónde lo quiere tu guía. Abre el árbol, aprieta `Ctrl+Alt+W` y un aro dorado te marca el lugar exacto.
