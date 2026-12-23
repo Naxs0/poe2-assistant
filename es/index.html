@@ -65,13 +65,12 @@ a:focus-visible, button:focus-visible { outline: 3px solid #7fd8ff; outline-offs
   var v = document.getElementById('v'), b = document.getElementById('b'), t = b.querySelector('span'), i = document.getElementById('i');
   if (window.matchMedia('(min-width: 900px)').matches) v.src = v.getAttribute('data-big');
   function offer(text, sound) { t.textContent = text; i.setAttribute('d', sound ? 'M4 9v6h4l5 5V4L8 9zm12.5 3a4 4 0 0 0-2-3.5v7a4 4 0 0 0 2-3.5zm-2-8v2.1a6.2 6.2 0 0 1 0 11.8V20a8.2 8.2 0 0 0 0-16z' : 'M7 4v16l13-8z'); v.controls = false; b.hidden = false; }
-  function start() { b.hidden = true; v.controls = true; v.muted = false; v.currentTime = 0; var p = v.play(); if (p) p.catch(function () { offer('Reproducir con sonido'); }); }
+  function start() { b.hidden = true; v.controls = true; v.loop = false; v.muted = false; v.currentTime = 0; var p = v.play(); if (p) p.catch(function () { offer('Reproducir con sonido'); }); }
   offer('Reproducir con sonido');
   // Browsers only let a video start by itself without sound; one tap starts it over with sound.
-  v.muted = true; var p = v.play(); if (p) p.then(function () { if (v.muted) offer('Activar el sonido', true); }, function () { v.muted = false; });
+  v.muted = true; v.loop = true; var p = v.play(); if (p) p.then(function () { if (v.muted) offer('Activar el sonido', true); }, function () { v.muted = false; });
   b.addEventListener('click', start);
   v.addEventListener('click', function () { if (!b.hidden) start(); });
-  v.addEventListener('ended', function () { offer('Ver otra vez'); });
 })();
 </script>
 </body>
