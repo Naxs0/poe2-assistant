@@ -259,12 +259,19 @@ class App : ApplicationContext
         conWindows = new MenuItem(T("Iniciar con Windows (sin abrir el juego)"), delegate { ConWindows(!conWindows.Checked); }) { Checked = File.Exists(Acceso) };
         icono.ContextMenu = new ContextMenu(new[] { estado, new MenuItem("-"), new MenuItem(T("Mi guía y filtro..."), delegate { Guias(); }) { DefaultItem = true }, new MenuItem(T("Conectar mi cuenta..."), delegate { Conectar(); }), ahora, avisos, marcas, new MenuItem(T("Configurar atajos de teclado..."), delegate { ConfigurarAtajos(); }),
             new MenuItem("-"), modo, lengua, voz, volumen, posicion, opacidad, prueba, new MenuItem("-"),
-            new MenuItem(T("Abrir Path of Exile 2"), delegate { Abrir(JUEGO); }) { Visible = DeSteam }, abrirJuego, conWindows, sola, new MenuItem("-"), new MenuItem(T("Salir"), delegate { Salir(); }) });
+            new MenuItem(T("Abrir Path of Exile 2"), delegate { Abrir(JUEGO); }) { Visible = DeSteam }, abrirJuego, conWindows, sola, new MenuItem("-"),
+            new MenuItem(T("¿Algo mal o una idea? Cuéntame..."), delegate { Opinar(); }), new MenuItem(T("Salir"), delegate { Salir(); }) });
         Habilitar(Vivo());
         Estado(dicho);
     }
 
     // Un submenu donde se elige una sola cosa; la elegida lleva su marca. pares: valor, texto, valor, texto...
+    void Opinar()
+    {
+        const string PAGINA = Actualizador.CASA + "/issues/new/choose";
+        try { Process.Start(PAGINA); } catch (Exception) { Globo(T("No pude abrir el navegador. La página es {}", PAGINA)); }
+    }
+
     MenuItem Elegir(string titulo, string actual, Action<string> alElegir, params string[] pares)
     {
         var m = new MenuItem(titulo);

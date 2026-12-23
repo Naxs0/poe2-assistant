@@ -1,0 +1,25 @@
+name: Something's wrong · Algo anda mal
+description: It says something wrong, marks the wrong place or doesn't work. · Dice algo mal, marca donde no es o no funciona.
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened? · ¿Qué pasó?
+      description: |
+        What it said or did, and what you expected. A picture helps a lot: paste it right here. Check that it doesn't show anything private, because everyone can see it.
+
+        Qué dijo o hizo, y qué esperabas. Una captura ayuda mucho: pégala aquí mismo. Revisa que no muestre nada privado, porque la ve todo el mundo.
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Mode · Modo
+      options:
+        - Normal
+        - I'mFast
+        - I don't know · No sé
+  - type: input
+    attributes:
+      label: Version and screen size · Versión y tamaño de la pantalla
+      description: The version is in the menu of the icon next to the clock, in "Update by itself". · La versión sale en el menú del icono junto al reloj, en "Actualizarse sola".
+      placeholder: 1.0.3, 1920×1080

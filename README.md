@@ -49,10 +49,10 @@ You can change them all in the icon's menu. There you also choose which notices 
 
 - **The game has to be in English or Spanish.** The assistant follows the language of the game.
 - **You don't see the notices over the game?** Set the display mode to *Windowed Fullscreen*.
-- **Screen size.** It's made for 1920×1080 and up. On smaller screens it can miss some names while you cut gems. If a mark is out of place on yours, [tell me](https://github.com/Naxs0/poe2-assistant/issues) your resolution.
+- **Screen size.** It's made for 1920×1080 and up. On smaller screens it can miss some names while you cut gems. If a mark is out of place on yours, [tell me](https://github.com/Naxs0/poe2-assistant/issues/new/choose) your resolution.
 - **Two modes.** *I'mFast*, written in Rust, is the one it starts with: faster and lighter. *Normal* is the original, written in Python, and gives the same answers; it needs [Python 3](https://www.python.org/downloads/) with `pip install numpy scipy pillow`. You switch between them in the menu.
 - **It updates itself** when you open it, without asking and without bothering you. It only tells you when there is something big and new. Every update is signed, and if a version doesn't start, the previous one comes back by itself. You can turn this off in the menu.
-- **It isn't perfect.** Damage and toughness are Path of Building's estimates, and guides aren't always complete. If it says something wrong, [tell me](https://github.com/Naxs0/poe2-assistant/issues): what it said and what it should have said.
+- **It isn't perfect.** Damage and toughness are Path of Building's estimates, and guides aren't always complete. If it says something wrong, [tell me](https://github.com/Naxs0/poe2-assistant/issues/new/choose): what it said and what it should have said.
 - **To remove it**, close it and delete its folder. If you turned on *Start with Windows*, turn it off first.
 
 ## What it reads, and what it doesn't do

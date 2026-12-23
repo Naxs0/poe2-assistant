@@ -1,0 +1,10 @@
+name: Idea or opinion · Idea u opinión
+description: What you'd like it to do, what gets in your way or what you liked. · Qué te gustaría que hiciera, qué te estorba o qué te gustó.
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: Tell me · Cuéntame
+      description: In English or Spanish, as you like. · En español o inglés, como quieras.
+    validations:
+      required: true
