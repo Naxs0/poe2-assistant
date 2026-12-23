@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PoE2 Assistant en 30 segundos</title>
+<meta name="description" content="Asistente gratis para Path of Exile 2. Sigue tu guía y te dice qué hacer ahora: pasivas, gemas, equipo y campaña.">
+<meta name="theme-color" content="#07090e">
+<link rel="icon" href="../icon.png">
+<link rel="canonical" href="https://naxs0.github.io/poe2-assistant/es/">
+<link rel="alternate" hreflang="en" href="https://naxs0.github.io/poe2-assistant/">
+<link rel="alternate" hreflang="es" href="https://naxs0.github.io/poe2-assistant/es/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://naxs0.github.io/poe2-assistant/es/">
+<meta property="og:title" content="PoE2 Assistant en 30 segundos">
+<meta property="og:description" content="Asistente gratis para Path of Exile 2. Sigue tu guía y te dice qué hacer ahora: pasivas, gemas, equipo y campaña.">
+<meta property="og:image" content="https://naxs0.github.io/poe2-assistant/es-play.jpg">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="720">
+<meta property="og:video" content="https://naxs0.github.io/poe2-assistant/es-720.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="720">
+<meta property="og:video:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root { color-scheme: dark; --gold: #ffc440; --green: #a4e37c; --ink: #e9eef5; --soft: #9aa5b3; }
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 16px 16px 32px; background: #07090e radial-gradient(60rem 40rem at 50% 15%, #151c29 0, #07090e 70%) no-repeat; color: var(--ink); font: 18px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+main { width: 100%; max-width: 1160px; display: grid; gap: 26px; }
+.video { position: relative; width: 100%; max-width: 760px; margin: 0 auto; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgba(255, 196, 64, .35), 0 0 70px rgba(255, 196, 64, .13); }
+video { display: block; width: 100%; height: 100%; }
+button { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border: 0; border-radius: 26px; background: linear-gradient(#ffe9ad, #f7b733); color: #10141c; font: 700 18px/1 inherit; font-family: inherit; white-space: nowrap; cursor: pointer; box-shadow: 0 6px 26px rgba(0, 0, 0, .6); }
+button[hidden] { display: none; }
+button svg { width: 22px; height: 22px; flex: none; }
+h1 { padding-left: 16px; border-left: 5px solid var(--green); font-size: clamp(36px, 5vw, 56px); font-weight: 600; line-height: 1.05; }
+.dice { margin-top: 18px; font-size: clamp(19px, 2vw, 23px); line-height: 1.4; }
+.tres { margin-top: 10px; color: var(--green); font-weight: 600; }
+.ir { display: inline-block; margin-top: 22px; padding: 13px 26px; border: 2px solid var(--gold); border-radius: 30px; color: #ffe6a3; font-weight: 700; text-decoration: none; }
+.ir:hover { background: rgba(255, 196, 64, .14); }
+.solo { margin-top: 14px; font-size: 16px; }
+.nota { margin-top: 22px; color: var(--soft); font-size: 14px; }
+.nota a, .solo a { color: #ffd877; }
+a:focus-visible, button:focus-visible { outline: 3px solid #7fd8ff; outline-offset: 3px; }
+@media (min-width: 900px) { main { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 52px; } .video { max-width: calc(100vh - 64px); } }
+</style>
+</head>
+<body>
+<main>
+<div class="video">
+<video id="v" src="../es-720.mp4" data-big="../es.mp4" poster="../es.jpg" width="720" height="720" preload="metadata" playsinline controls></video>
+<button id="b" type="button" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="i" d="M7 4v16l13-8z"/></svg><span>Reproducir con sonido</span></button>
+</div>
+<div>
+<h1>PoE2 Assistant</h1>
+<p class="dice">Te dice qué hacer ahora en Path of Exile 2, siguiendo tu guía.</p>
+<p class="tres">Gratis · Código abierto · Español &amp; English</p>
+<a class="ir" href="https://github.com/Naxs0/poe2-assistant/blob/main/README.es.md">Bajarlo en GitHub</a>
+<p class="solo">Para Windows 10 y 11. Solo aconseja: nunca juega por ti.</p>
+<p class="solo"><a href="../" lang="en" hreflang="en">Watch in English</a></p>
+<p class="nota">El video es una animación. Árbol, equipo y gemas: capturas reales del juego. Marcas, avisos y voces: los de la app. Sin relación con Grinding Gear Games ni respaldo suyo.</p>
+</div>
+</main>
+<script>
+(function () {
+  var v = document.getElementById('v'), b = document.getElementById('b'), t = b.querySelector('span'), i = document.getElementById('i');
+  if (window.matchMedia('(min-width: 900px)').matches) v.src = v.getAttribute('data-big');
+  function offer(text, sound) { t.textContent = text; i.setAttribute('d', sound ? 'M4 9v6h4l5 5V4L8 9zm12.5 3a4 4 0 0 0-2-3.5v7a4 4 0 0 0 2-3.5zm-2-8v2.1a6.2 6.2 0 0 1 0 11.8V20a8.2 8.2 0 0 0 0-16z' : 'M7 4v16l13-8z'); v.controls = false; b.hidden = false; }
+  function start() { b.hidden = true; v.controls = true; v.muted = false; v.currentTime = 0; var p = v.play(); if (p) p.catch(function () { offer('Reproducir con sonido'); }); }
+  offer('Reproducir con sonido');
+  // Browsers only let a video start by itself without sound; one tap starts it over with sound.
+  v.muted = true; var p = v.play(); if (p) p.then(function () { if (v.muted) offer('Activar el sonido', true); }, function () { v.muted = false; });
+  b.addEventListener('click', start);
+  v.addEventListener('click', function () { if (!b.hidden) start(); });
+  v.addEventListener('ended', function () { offer('Ver otra vez'); });
+})();
+</script>
+</body>
+</html>
