@@ -460,7 +460,7 @@ class Asistente:
         if v and v["marcado"]:
             c["pie"], c["voz"] = T("No se ve desde aquí: sigue la flecha y aprieta {} otra vez", w), c["voz"] + " " + T("Sigue la flecha.")
         elif v:
-            c["pie"], c["voz"] = T("No pude ubicar el árbol. Acércalo un poco y aprieta {} otra vez", w), c["voz"] + " " + T("Pero no pude ubicar el árbol. Muévelo un poco y aprieta otra vez.")
+            c["pie"], c["voz"] = T("No pude ubicar el árbol. Aléjalo un poco y aprieta {} otra vez", w), c["voz"] + " " + T("Pero no pude ubicar el árbol. Aléjalo un poco y aprieta otra vez.")
         elif copiado:
             c["pie"], c["voz"] = copiado, c["voz"] + " " + T("Ya lo copié: pégalo en el buscador del árbol.")
         return c

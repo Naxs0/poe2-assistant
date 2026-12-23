@@ -121,6 +121,11 @@ class Arbol:
             d = c * (1 - 138 / np.hypot(*c)) - (base[1], base[2])
             self.ids.update({n[0]: (n[1] + d[0], n[2] + d[1]) for n in nodos if n[6]})
         self.p = np.array([[n[1], n[2]] for n in nodos if not n[6] and n[3] != "ClassStart"], float)
+        # el retrato del centro: las casillas de alrededor y su marco, dos circulos iguales para todos
+        a = np.linspace(0, 2 * np.pi, 120, endpoint=False)
+        self.marco = np.vstack([np.stack([np.cos(a), np.sin(a)], 1) * r + (0, 9) for r in (1518, 1572)])
+        self.centro = np.vstack([self.p[np.hypot(*self.p.T) < 4500], self.marco])
+        self.asc = np.array([self.ids[n[0]] for n in nodos if n[6] and n[0] in self.ids], float).reshape(-1, 2)
 
     @staticmethod
     def zona(H, W):
@@ -159,9 +164,9 @@ class Arbol:
         self.filas = mejor[1]
         return (0.107 + (mejor[2] / k - 17) * 0.00266) * k
 
-    def _buscar(self, chicos, s, k):
+    def _buscar(self, chicos, s, k, puntos):
         q = 4 if s < 0.17 * k else 8  # se busca en una imagen menor, y despues se afina
-        v, p = chicos[q], self.p * s / q
+        v, p = chicos[q], puntos * s / q
         o = p.min(0)
         p = np.rint(p - o).astype(int)
         h, w = v.shape
@@ -172,6 +177,21 @@ class Arbol:
         y, x = np.unravel_index(c.argmax(), S)
         y, x = (y if y < S[0] - h else y - S[0]), (x if x < S[1] - w else x - S[1])
         return c.max() / c.std(), s, -(np.array([x, y]) + o) * q
+
+    def _retrato(self, chicos, m, k):
+        """De cerca, en el retrato casi no hay casillas: se busca solo ahi, con su marco. El lugar, o None si no esta claro."""
+        buscar = lambda puntos, escalas: max(HILOS.map(lambda s: self._buscar(chicos, s, k, puntos), escalas), key=lambda t: t[0])
+        r, medio = buscar(self.centro, [n * k for n in self.NIVELES[-4:]]), buscar(self.centro, np.geomspace(0.31, 0.54, 22) * k)
+        if r[0] < 11.5 or r[0] < 0.95 * medio[0]:  # calza mejor con un zoom que el juego no tiene: no es ahi
+            return None
+        fino = [r[1] * f for f in (0.99, 1, 1.01)]
+        r, otro = buscar(self.centro, fino), buscar(np.vstack([self.asc, self.centro]), fino)
+        if otro[0] > 1.05 * r[0]:  # tu ascendencia se dibuja adentro: si esta ahi, ubica mejor
+            r = otro
+        v, m, q = chicos[8], m[::8, ::8], np.rint((self.marco * r[1] + r[2]) / 8).astype(int)
+        q = q[(q >= 0).all(1) & (q[:, 0] < v.shape[1]) & (q[:, 1] < v.shape[0])]
+        q = q[m[q[:, 1], q[:, 0]]]
+        return r if len(q) and v[q[:, 1], q[:, 0]].mean() >= 1 else None  # el marco tiene que verse de verdad
 
     def ubicar(self, rgb):
         """(escala, dx, dy) para pasar del mapa a la pantalla, o None si no esta claro."""
@@ -189,7 +209,7 @@ class Arbol:
             c[~mm] = 0
             chicos[q] = c
         z, mejor = self.zoom(gris, k), (0, 0, None)
-        buscar = lambda escalas: list(HILOS.map(lambda s: self._buscar(chicos, s, k), escalas))  # varios zooms a la vez
+        buscar = lambda escalas: list(HILOS.map(lambda s: self._buscar(chicos, s, k, self.p), escalas))  # varios zooms a la vez
         probar = lambda escalas: max([mejor] + buscar(escalas), key=lambda t: t[0])
         # el juego tiene niveles fijos de zoom (cada vuelta de la rueda salta al siguiente): primero el de recien, despues sus vecinos
         ultima = getattr(self, "ultima", None)
@@ -199,7 +219,12 @@ class Arbol:
             cerca = (lambda n: abs(np.log(n * k / z))) if z else (lambda n: 0)
             mejor = probar(sorted((n * k for n in self.NIVELES), key=lambda s: cerca(s / k)))
             mejor = probar([mejor[1] * 0.99, mejor[1] * 1.01])
-        if mejor[0] < 15:  # ultimo recurso: todos los zooms, primero a grandes saltos y despues fino alrededor de los mejores
+        if mejor[0] < 15:
+            r = self._retrato(chicos, m, k)
+            if r:
+                self.seguro = r[0]
+                return float(r[1]), float(r[2][0]), float(r[2][1])
+            # ultimo recurso: todos los zooms, primero a grandes saltos y despues fino alrededor de los mejores
             gruesa = sorted(buscar([s * k for s in np.geomspace(0.09, 0.62, 28)]), key=lambda t: -t[0])[:2]
             mejor = probar([g[1] * f for g in gruesa for f in (0.97, 0.985, 1.015, 1.03)] + [g[1] for g in gruesa])
         self.seguro = mejor[0]

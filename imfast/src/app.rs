@@ -687,7 +687,7 @@ impl App {
         let copied = search.filter(|b| !b.is_empty() && (self.copy)(b));
         match (seen, copied) {
             (Some(s), _) if s.marked.is_some() => end(T!("No se ve desde aquí: sigue la flecha y aprieta {} otra vez", key), T!("Sigue la flecha.")),
-            (Some(_), _) => end(T!("No pude ubicar el árbol. Acércalo un poco y aprieta {} otra vez", key), T!("Pero no pude ubicar el árbol. Muévelo un poco y aprieta otra vez.")),
+            (Some(_), _) => end(T!("No pude ubicar el árbol. Aléjalo un poco y aprieta {} otra vez", key), T!("Pero no pude ubicar el árbol. Aléjalo un poco y aprieta otra vez.")),
             (None, Some(b)) => end(T!("Copiado: {}. Pégalo con Ctrl+V en el buscador del árbol", b), T!("Ya lo copié: pégalo en el buscador del árbol.")),
             _ => {}
         }

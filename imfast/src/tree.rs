@@ -69,12 +69,19 @@ pub struct Where {
 pub struct Tree {
     pub place: HashMap<i64, (f64, f64)>,
     p: Vec<(f64, f64)>,
+    /// The portrait in the middle: the passives around it and, at the end, its frame.
+    center: Vec<(f64, f64)>,
+    ascendancy: Vec<(f64, f64)>,
     last: Option<f64>,
     pub sure: f64,
 }
 
 /// A picture ready to be searched: (width, height, values)
 type Small = (usize, usize, Vec<f32>);
+/// A place found: (score, scale, x, y)
+type Found = (f64, f64, f64, f64);
+/// How many points stand for the frame of the portrait: two circles, the same for everyone.
+const FRAME: usize = 240;
 
 impl Tree {
     /// `t`: what the engine tells about the tree: {"nodos": [[number, x, y, type, name, ?, is of the ascendancy], ...], "inicio": [x, y]}
@@ -98,17 +105,23 @@ impl Tree {
                 for n in nodes.iter().filter(|n| truthy(&n[6])) {
                     let (x, y) = xy(n);
                     r.place.insert(as_int(&n[0]), (x + d.0, y + d.1));
+                    r.ascendancy.push((x + d.0, y + d.1));
                 }
             }
+        }
+        r.center = r.p.iter().filter(|p| p.0.hypot(p.1) < 4500.0).copied().collect();
+        for radius in [1518.0, 1572.0] {
+            let turn = std::f64::consts::TAU / (FRAME / 2) as f64;
+            r.center.extend((0..FRAME / 2).map(|i| (i as f64 * turn).sin_cos()).map(|(y, x)| (x * radius, y * radius + 9.0)));
         }
         r
     }
 
-    /// (score, scale, x, y) of the best place for that zoom.
-    fn search(&self, small: &[Small; 2], s: f64, k: f64) -> (f64, f64, f64, f64) {
+    /// The best place for those points with that zoom.
+    fn search(points: &[(f64, f64)], small: &[Small; 2], s: f64, k: f64) -> Found {
         let q = if s < 0.17 * k { 4.0 } else { 8.0 }; // it is searched in a smaller picture and then refined
         let (w, h, v) = &small[if q == 4.0 { 0 } else { 1 }];
-        let p: Vec<(f64, f64)> = self.p.iter().map(|p| (p.0 * s / q, p.1 * s / q)).collect();
+        let p: Vec<(f64, f64)> = points.iter().map(|p| (p.0 * s / q, p.1 * s / q)).collect();
         let o = p.iter().fold((f64::MAX, f64::MAX), |o, p| (o.0.min(p.0), o.1.min(p.1)));
         let at: Vec<(usize, usize)> = p.iter().map(|p| ((p.0 - o.0).round_ties_even() as usize, (p.1 - o.1).round_ties_even() as usize)).collect();
         let far = at.iter().fold((0, 0), |f, p| (f.0.max(p.0), f.1.max(p.1)));
@@ -131,6 +144,31 @@ impl Tree {
         let wrap = |v: usize, n: usize, m: usize| if v < n - m { v as f64 } else { v as f64 - n as f64 };
         let (x, y) = (wrap(best.1 % tw, tw, *w), wrap(best.1 / tw, th, *h));
         (best.0 as f64 / spread, s, -(x + o.0) * q, -(y + o.1) * q)
+    }
+
+    /// From close up there are almost no passives at the portrait: it is searched only there, with its frame. None if it is not clear.
+    fn portrait(&self, (w, h, v): &Small, shown: impl Fn(usize, usize) -> bool, k: f64, search: impl Fn(&[(f64, f64)], &[f64]) -> Vec<Found>) -> Option<Found> {
+        let top = |points: &[(f64, f64)], scales: &[f64]| search(points, scales).into_iter().fold(Found::default(), |t, x| if x.0 > t.0 { x } else { t });
+        let between: Vec<f64> = (0..22).map(|i| 0.31 * (0.54f64 / 0.31).powf(i as f64 / 21.0) * k).collect();
+        let r = top(&self.center, &ZOOMS.map(|z| z * k)[5..]);
+        // it fits better with a zoom that the game does not have: it is not there
+        if r.0 < 11.5 || r.0 < 0.95 * top(&self.center, &between).0 {
+            return None;
+        }
+        let fine = [0.99, 1.0, 1.01].map(|f| r.1 * f);
+        let (r, all) = (top(&self.center, &fine), [&self.ascendancy[..], &self.center[..]].concat());
+        // your ascendancy is drawn inside: if it is there, it tells the place better
+        let r = Some(top(&all, &fine)).filter(|o| o.0 > 1.05 * r.0).unwrap_or(r);
+        // the frame has to be really seen
+        let frame: Vec<f64> = self.center[self.center.len() - FRAME..]
+            .iter()
+            .map(|p| (((p.0 * r.1 + r.2) / 8.0).round_ties_even(), ((p.1 * r.1 + r.3) / 8.0).round_ties_even()))
+            .filter(|p| p.0 >= 0.0 && p.1 >= 0.0 && p.0 < *w as f64 && p.1 < *h as f64)
+            .map(|p| (p.0 as usize, p.1 as usize))
+            .filter(|p| shown(p.0 * 8, p.1 * 8))
+            .map(|p| v[p.1 * w + p.0] as f64)
+            .collect();
+        Some(r).filter(|_| !frame.is_empty() && frame.iter().sum::<f64>() / frame.len() as f64 >= 1.0)
     }
 
     /// Where the tree is, or None if it is not clear.
@@ -160,14 +198,14 @@ impl Tree {
             b.iter_mut().enumerate().for_each(|(i, b)| *b = if shown(i) { ((b.min(top) as f64 - mean) / spread) as f32 } else { 0.0 });
             (sw, sh, b)
         });
-        let search = |scales: &[f64]| -> Vec<(f64, f64, f64, f64)> {
+        let search_for = |points: &[(f64, f64)], scales: &[f64]| -> Vec<Found> {
             let next = std::sync::atomic::AtomicUsize::new(0);
-            let found = Mutex::new(vec![(0.0, 0.0, 0.0, 0.0); scales.len()]);
+            let found = Mutex::new(vec![Found::default(); scales.len()]);
             std::thread::scope(|t| {
                 for _ in 0..scales.len().min(THREADS) {
                     t.spawn(|| {
                         while let Some((i, s)) = Some(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)).and_then(|i| Some((i, *scales.get(i)?))) {
-                            let r = self.search(&small, s, k);
+                            let r = Self::search(points, &small, s, k);
                             found.lock().unwrap()[i] = r;
                         }
                     });
@@ -175,8 +213,9 @@ impl Tree {
             });
             found.into_inner().unwrap()
         };
-        let mut best = (0.0, 0.0, 0.0, 0.0);
-        let keep = |best: &mut (f64, f64, f64, f64), l: Vec<(f64, f64, f64, f64)>| l.into_iter().for_each(|x| if x.0 > best.0 { *best = x });
+        let search = |scales: &[f64]| search_for(&self.p, scales);
+        let mut best = Found::default();
+        let keep = |best: &mut Found, l: Vec<Found>| l.into_iter().for_each(|x| if x.0 > best.0 { *best = x });
         // the game has fixed levels of zoom (each turn of the wheel jumps to the next one): the little zoom bar tells which one it is
         let level = zoom_bar(gray).and_then(|(_, z)| ZOOMS.into_iter().min_by(|a, b| (a * k / z).ln().abs().total_cmp(&(b * k / z).ln().abs()))).map(|z| z * k);
         let near = |l: &f64| level.is_none_or(|z| (l / z - 1.0).abs() < 0.03);
@@ -192,6 +231,10 @@ impl Tree {
             keep(&mut best, search(&[s * 0.99, s * 1.01]));
         }
         if best.0 < 15.0 {
+            if let Some(r) = self.portrait(&small[1], |x, y| seen[y * w + x], k, search_for) {
+                self.sure = r.0;
+                return Some(Where { scale: r.1, dx: r.2, dy: r.3 });
+            }
             // last resort: every zoom, first in big steps and then finely around the best ones
             let steps: Vec<f64> = (0..28).map(|i| (0.09f64.ln() + (0.62f64 / 0.09).ln() * i as f64 / 27.0).exp() * k).collect();
             let mut rough = search(&steps);
