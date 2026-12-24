@@ -655,7 +655,7 @@ impl App {
 
     // ---------------------------------------------------------------- what you ask for
 
-    /// The next point. With the tree open, it is marked; if not, it leaves copied what to search for in it.
+    /// The next point. It leaves copied what to search for in the tree and, if it is open, marks it.
     fn where_to_put(&self, shot: Option<Shot>) -> Outcome {
         if let Some(c) = self.never_read() {
             return Ok(Some(c));
@@ -677,22 +677,20 @@ impl App {
         if asc != 0 && !only_asc {
             c.lines.push(line(plural(asc, "También tienes 1 punto de ascendencia", "También tienes {} puntos de ascendencia"), Some(true)));
         }
-        let mut end = |foot: String, voice: String| {
-            c.foot = foot;
-            c.voice += &format!(" {voice}");
-        };
-        if let Some(s) = seen.as_ref().filter(|s| s.marked == Some(true)) {
-            end(T!("Marcado en dorado"), if s.how_many > 1 { T!("Te los marqué.") } else { T!("Te lo marqué.") });
-            return Ok(Some(c));
-        }
         let search = if only_asc { None } else { advice::to_search(&e, &nodes) };
-        let copied = search.filter(|b| !b.is_empty() && (self.copy)(b));
-        match (seen, copied) {
-            (Some(s), _) if s.marked.is_some() => end(T!("No se ve desde aquí: sigue la flecha y aprieta {} otra vez", key), T!("Sigue la flecha.")),
-            (Some(_), _) => end(T!("No pude ubicar el árbol. Aléjalo un poco y aprieta {} otra vez", key), T!("Pero no pude ubicar el árbol. Aléjalo un poco y aprieta otra vez.")),
-            (None, Some(b)) => end(T!("Copiado: {}. Pégalo con Ctrl+V en el buscador del árbol", b), T!("Ya lo copié: pégalo en el buscador del árbol.")),
-            _ => {}
+        let copied = search.filter(|b| !b.is_empty() && (self.copy)(b)).map(|b| T!("Copiado: {}. Pégalo con Ctrl+V en el buscador del árbol", b));
+        let (foot, voice) = match (&seen, copied.clone()) {
+            (Some(s), _) if s.marked == Some(true) => (T!("Marcado en dorado"), if s.how_many > 1 { T!("Te los marqué.") } else { T!("Te lo marqué.") }),
+            (Some(s), _) if s.marked.is_some() => (T!("No se ve desde aquí: sigue la flecha y aprieta {} otra vez", key), T!("Sigue la flecha.")),
+            (Some(_), _) => (T!("No pude ubicar el árbol. Aléjalo un poco y aprieta {} otra vez", key), T!("Pero no pude ubicar el árbol. Aléjalo un poco y aprieta otra vez.")),
+            (None, Some(b)) => (b, T!("Ya lo copié: pégalo en el buscador del árbol.")),
+            _ => return Ok(Some(c)),
+        };
+        if seen.is_some() {
+            c.lines.extend(copied.map(|b| line(b, None)));
         }
+        c.foot = foot;
+        c.voice += &format!(" {voice}");
         Ok(Some(c))
     }
 

@@ -14,7 +14,7 @@ Un asistente pequeño que te dice qué hacer mientras juegas Path of Exile 2, si
 
 ## Qué hace
 
-- **Árbol de pasivas.** Cuando ganas un punto, te dice dónde lo quiere tu guía. Abre el árbol, aprieta `Ctrl+Alt+W` y un aro dorado te marca el lugar exacto.
+- **Árbol de pasivas.** Cuando ganas un punto, te dice dónde lo quiere tu guía. Abre el árbol, aprieta `Ctrl+Alt+W` y un aro dorado te marca el lugar exacto. También copia lo que hay que buscar: pégalo en el buscador del árbol con `Ctrl+V`.
 - **Gemas.** Te dice qué habilidades y asistencias usar, en qué orden y qué te falta para cada una. Al tallar una gema, `Ctrl+Alt+E` te marca cuál elegir.
 - **Objetos.** Copia un objeto en el juego con `Ctrl+C` y lo compara con lo que llevas puesto: daño, aguante y resistencias, calculados para tu build. Los únicos, las monedas y las esencias traen además un precio aproximado. Si es un objeto de misión, te dice a dónde llevarlo, qué hacer ahí con él y qué te dan.
 - **Campaña.** En cada zona nueva te dice qué hacer, cómo se llama ese sitio en tu mapa, qué premio tiene y adónde ir después. También recuerda los premios permanentes que te saltaste, y te avisa cuando vuelves a esa zona.

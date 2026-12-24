@@ -116,7 +116,7 @@ const ROMANS: [(&str, &str); 10] = [
 ];
 
 /// How English words sound for a Spanish voice, corrected by hand. The rest are in datos/suena.json.
-const BY_HAND: [(&str, &str); 26] = [
+const BY_HAND: [(&str, &str); 29] = [
     ("of", "of"),
     ("the", "de"),
     ("and", "and"),
@@ -143,6 +143,9 @@ const BY_HAND: [(&str, &str); 26] = [
     ("contagion", "contéiyon"),
     ("skeletal", "skéletal"),
     ("perpetual", "perpéchual"),
+    ("kingsmarch", "kíngsmarch"),
+    ("theopolis", "ziópolis"),
+    ("ziggurat", "zígurat"),
 ];
 
 struct Sounds {
@@ -160,7 +163,9 @@ static SOUNDS: LazyLock<Sounds> = LazyLock::new(|| {
     names.extend(b["bases"].as_object().into_iter().flatten().map(|(_, v)| show(&v[0])));
     names.extend(names::gem_slugs().into_iter().map(|k| k.replace('_', " ")));
     names.extend(prices::current().order.iter().cloned());
-    names.extend(QUESTS.as_array().into_iter().flatten().flat_map(|g| g.list("objetos")).filter(|n| n[0] != n[1]).map(|n| show(&n[1])));
+    let spots = CAMPAIGN.keys.iter().map(|k| zone(k)).chain(QUESTS.as_array().into_iter().flatten()).flat_map(|d| [d.opt("mapa"), d.opt("mapa_extra")]).flatten();
+    let pairs = NAMES.iter().cloned().chain(quest_items()).chain(spots.map(|n| (show(&n[0]), show(&n[1]))));
+    names.extend(pairs.filter(|(es, en)| es != en).map(|(_, en)| en));
     names.remove("");
     let mut words: HashMap<String, String> =
         data::read_json(&data::path("datos/suena.json")).unwrap_or_default().as_object().into_iter().flatten().map(|(k, v)| (k.clone(), show(v))).collect();
@@ -1493,8 +1498,72 @@ static CAMPAIGN: LazyLock<Campaign> = LazyLock::new(|| {
 /// Quest items: where each one goes and what to do with it.
 static QUESTS: LazyLock<Json> = LazyLock::new(|| data::read_json(&data::path("datos/misiones.json")).unwrap_or_default());
 
+/// The zones, characters and places that the texts of the campaign name: (in Spanish, in English).
+static NAMES: LazyLock<Vec<(String, String)>> = LazyLock::new(|| {
+    let more = data::read_json(&data::path("datos/nombres.json")).unwrap_or_default();
+    let zones = CAMPAIGN.keys.iter().map(|k| (zone(k).text("nombre").to_string(), zone(k).text("en").to_string()));
+    zones.chain(more.as_array().into_iter().flatten().map(|n| (show(&n[0]), show(&n[1])))).collect()
+});
+
+/// The same of the quest items.
+fn quest_items() -> impl Iterator<Item = (String, String)> {
+    QUESTS.as_array().into_iter().flatten().flat_map(|g| g.list("objetos")).map(|n| (show(&n[0]), show(&n[1])))
+}
+
 fn zone(k: &str) -> &'static Json {
     &CAMPAIGN.zones[k]
+}
+
+/// To find those names in a text.
+struct Finder {
+    search: Regex,
+    /// Name without its article, in lower case -> (name in the other language, whether one of the two brings its own article, option of the game it depends on)
+    other: HashMap<String, (String, bool, &'static str)>,
+}
+
+fn finder(spanish: bool) -> Finder {
+    let bare = |n: &str| ["El ", "La ", "Los ", "Las ", "The "].iter().find_map(|a| n.strip_prefix(a)).map(str::to_string);
+    let places = NAMES.iter().cloned().map(|n| (n, "language"));
+    let (mut names, mut other) = (vec![], HashMap::new());
+    for ((es, en), option) in places.chain(quest_items().map(|n| (n, "show_english_item_names"))) {
+        let (mine, theirs) = if spanish { (es, en) } else { (en, es) };
+        let own_article = bare(&mine).is_some() || bare(&theirs).is_some();
+        let name = bare(&mine).unwrap_or(mine);
+        other.insert(name.to_lowercase(), (theirs, own_article, option));
+        names.push(name);
+    }
+    names.sort_by_key(|n| std::cmp::Reverse(chars(n)));
+    // in Spanish the first letter can be in lower case: "busca el camino del luto"
+    let any_case = |n: &String| {
+        let c = n.chars().next().unwrap_or(' ');
+        format!("[{}{}]{}", c.to_lowercase(), c.to_uppercase(), regex::escape(&n[c.len_utf8()..]))
+    };
+    let names: Vec<String> = names.iter().map(|n| if spanish { any_case(n) } else { regex::escape(n) }).collect();
+    let article = if spanish { "al|del|[Ee]l|[Ll]a|[Ll]os|[Ll]as" } else { "[Tt]he" };
+    Finder { search: Regex::new(&format!(r"\b(?:({article}) )?({})\b", names.join("|"))).unwrap(), other }
+}
+
+/// A text of the campaign with each zone, character, place and item as your game shows it: it can be in another language than the application.
+fn as_in_game(t: String) -> String {
+    static FINDERS: [LazyLock<Finder>; 2] = [LazyLock::new(|| finder(false)), LazyLock::new(|| finder(true))];
+    let spanish = lang::spanish();
+    let foreign: Vec<&str> = ["language", "show_english_item_names"].into_iter().filter(|o| lang::GAME.english(o) == spanish).collect();
+    if foreign.is_empty() {
+        return t;
+    }
+    let f = &*FINDERS[spanish as usize];
+    let change = |m: &regex::Captures| {
+        let (name, own_article, option) = &f.other[&m[2].to_lowercase()];
+        match m.get(1).map(|a| a.as_str()) {
+            _ if !foreign.contains(option) => m[0].to_string(),
+            Some(a) if !own_article => format!("{a} {name}"),
+            // if one of the two names brings its article, the one of the sentence is left over: "al bosque singular" -> "a The Grelwood"
+            Some("al") => format!("a {name}"),
+            Some("del") => format!("de {name}"),
+            _ => name.clone(),
+        }
+    };
+    f.search.replace_all(&t, change).into_owned()
 }
 
 /// "G4_3" -> 4
@@ -1546,7 +1615,7 @@ fn next_from(k: &str, visited: &[String]) -> String {
     let free = &zone(k)["faltan"];
     let unseen = |chain: &Json| chain.as_array()?.iter().filter_map(Json::as_str).find(|x| !been(x, visited)).map(place);
     let left: Vec<String> = free[1].as_array().into_iter().flatten().filter_map(unseen).collect();
-    if left.is_empty() { T!(zone(k).text("sigue")) } else { T!(free[0].as_str().unwrap_or(""), join_with(&left, &T!(" o "))) }
+    as_in_game(if left.is_empty() { T!(zone(k).text("sigue")) } else { T!(free[0].as_str().unwrap_or(""), join_with(&left, &T!(" o "))) })
 }
 
 fn story(at: &str, here: &str, visited: &[String]) -> String {
@@ -1555,14 +1624,14 @@ fn story(at: &str, here: &str, visited: &[String]) -> String {
 
 fn reward_text(k: &str) -> String {
     let z = zone(k);
-    guide::active().choice(&T!(z.text(if z.yes("falta") { "falta" } else { "extra" })))
+    guide::active().choice(&as_in_game(T!(z.text(if z.yes("falta") { "falta" } else { "extra" }))))
 }
 
 /// What to do in a zone. `lacks`: if you already left it behind, whether its reward is missing.
 /// `tell`: you asked, so the voice also says where the story is if it is not here any more.
 pub fn of_zone(k: &str, visited: &[String], lacks: Option<bool>, tell: bool) -> Option<Card> {
     let z = zone(k);
-    let what = T!(z.opt("haz")?.as_str()?);
+    let what = as_in_game(T!(z.opt("haz")?.as_str()?));
     let (mut goal, mut prize) = (on_map(z, "mapa"), on_map(z, "mapa_extra"));
     let (mut lines, mut voice): (Vec<Line>, String) = (vec![], format!("{}.", place(k)));
     let color = match lacks {
@@ -1570,7 +1639,7 @@ pub fn of_zone(k: &str, visited: &[String], lacks: Option<bool>, tell: bool) -> 
             voice += &format!(" {what}.");
             lines.push((with_map(what, goal.as_ref()), None));
             if z.yes("extra") {
-                let extra = guide::active().choice(&T!(z.text("extra")));
+                let extra = guide::active().choice(&as_in_game(T!(z.text("extra"))));
                 voice += &format!(" {}", T!("Ojo con el premio: {}.", extra));
                 lines.push((with_map(T!("Premio: {}", extra), prize.as_ref().filter(|_| prize != goal)), Some(true)));
             }
@@ -1714,7 +1783,7 @@ fn aside(at: &str, visited: &[String]) -> Vec<String> {
     let open = |k: &str| zone(k).opt("tras").or(zone(k).opt("desde")).and_then(Json::as_str).is_some_and(|x| been(x, visited));
     let named = |k: &String| {
         let (z, from) = (zone(k), zone(k).text("desde"));
-        let how = if z.yes("como") { T!(z.text("como")) } else if from.ends_with("_town") { return place(k) } else { T!("desde {}", place(from)) };
+        let how = if z.yes("como") { as_in_game(T!(z.text("como"))) } else if from.ends_with("_town") { return place(k) } else { T!("desde {}", place(from)) };
         format!("{} ({how})", place(k))
     };
     CAMPAIGN.keys.iter().filter(|k| act_of(k) == act_of(at) && zone(k).yes("extra") && !on_the_way.contains(k.as_str()) && !been(k, visited) && open(k)).take(3).map(named).collect()
@@ -1740,7 +1809,7 @@ pub fn what_now(here: &str, visited: &[String], e: &Json, sheet: Option<&Sheet>)
         let m = on_map(zone(p), "mapa");
         let lines = vec![
             (T!("La historia va en {}", place_from(p, here)), None),
-            (with_map(T!(zone(p).text("haz")), m.as_ref()), None),
+            (with_map(as_in_game(T!(zone(p).text("haz"))), m.as_ref()), None),
             (T!("Después: {}", next_from(p, visited)), None),
         ];
         Card::new(T!("Sigue por aquí"), INFO, lines).say(format!("{t}.")).foot(map_foot(m.is_some(), "Guía de campaña"))
@@ -1786,7 +1855,7 @@ pub fn of_quest(o: &Item, here: &str, visited: &[String]) -> Option<Card> {
     let gives = g.opt("da").map(|d| guide::active().choice(&T!(d.as_str().unwrap_or(""))));
     let given = gives.as_ref().map(|d| format!(" {}", T!("Te da {}.", d))).unwrap_or_default();
     let prize = gives.map(|d| (T!("Premio: {}", d), Some(true)));
-    let Some(what) = g.opt("haz").and_then(Json::as_str).map(|t| T!(t)) else {
+    let Some(what) = g.opt("haz").and_then(Json::as_str).map(|t| as_in_game(T!(t))) else {
         let t = T!("Úsalo ya");
         let voice = format!("{name}. {t}.{given}");
         let lines = [(name, None), (T!("Clic derecho en él, en tu inventario"), None)].into_iter().chain(prize).collect();
@@ -1803,8 +1872,8 @@ pub fn of_quest(o: &Item, here: &str, visited: &[String]) -> Option<Card> {
             T!("Está aquí, en esta zona")
         };
         (T!("Llévaselo a {}", g.text("quien")), Some(w))
-    } else if let Some(spot) = on_map(g, "sitio") {
-        (T!("Llévalo a {}", spot), None)
+    } else if g.yes("sitio") {
+        (T!("Llévalo a {}", as_in_game(T!(g.text("sitio")))), None)
     } else if k.is_empty() {
         (T!("Se usa ahí mismo"), None)
     } else if k == here {

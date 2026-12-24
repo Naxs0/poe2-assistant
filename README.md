@@ -14,7 +14,7 @@ A small assistant that tells you what to do next while you play Path of Exile 2,
 
 ## What it does
 
-- **Passive tree.** When you get a point, it tells you where your guide wants it. Open the tree, press `Ctrl+Alt+W`, and a gold ring marks the exact spot.
+- **Passive tree.** When you get a point, it tells you where your guide wants it. Open the tree, press `Ctrl+Alt+W`, and a gold ring marks the exact spot. It also copies what to search for: paste it into the tree's search box with `Ctrl+V`.
 - **Gems.** It tells you which skills and supports to use, in what order, and what you're missing for each one. While you cut a gem, `Ctrl+Alt+E` marks the one to pick.
 - **Items.** Copy an item in the game with `Ctrl+C` and it compares it with what you're wearing: damage, toughness and resistances, worked out for your build. Uniques, currency and essences also get a rough price. If it's a quest item, it tells you where to take it, what to do with it there and what you get.
 - **Campaign.** In each new area it tells you what to do there, what that spot is called on your map, what reward it has and where to go next. It also remembers the permanent bonuses you skipped, and reminds you when you're back in that area.

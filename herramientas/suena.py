@@ -67,13 +67,22 @@ def main():
     leer = lambda f: json.load(open(os.path.join(RAIZ, "datos", f), encoding="utf-8"))
     o, b = leer("objetos-es.json"), leer("bases.json")
     nombres = set(o["gemas"].values()) | set(o["otros"].values()) | {v[0] for v in b["bases"].values()} | set(b["unicos"].values()) | {k.replace("_", " ") for k in leer("es.json")["gemas"]}
-    nombres |= {en for g in leer("misiones.json") for es, en in g["objetos"] if es != en}
+    zonas, misiones = leer("campana.json").values(), leer("misiones.json")
+    pares = leer("nombres.json") + [(z["nombre"], z["en"]) for z in zonas] + [n for g in misiones for n in g["objetos"]]
+    pares += [d[q] for d in (*zonas, *misiones) for q in ("mapa", "mapa_extra") if q in d]
+    pares = [(es, en) for es, en in pares if es != en]
+    nombres |= {en for es, en in pares}
     nombres |= set(leer("precios.json")["cosas"]) | {"Uncut Skill Gem", "Uncut Support Gem", "Uncut Spirit Gem"}
-    palabras = sorted({p.lower() for n in nombres for p in re.findall(r"[^\W\d_][\w'’-]*", n)})
+    separar = lambda n: re.findall(r"[^\W\d_][\w'’-]*", n.lower())
     d = {}
-    for p in palabras:
+    for p in sorted({p for n in nombres for p in separar(n)}):
         if not re.fullmatch(r"i{1,3}|iv|v", p):
             d[p] = escribir(ipa(p.replace("’", "'")))
+    for es, en in pares:  # los nombres propios que estan igual en los dos idiomas se leen como en espanol: Halani, y Asala's como Asalas
+        for p in separar(en):
+            suyo = re.sub("['’]s$", "", p)
+            if suyo in separar(es) and "ll" not in suyo:
+                d[p] = suyo + "s" * (suyo != p)
     with open(os.path.join(RAIZ, "datos", "suena.json"), "w", encoding="utf-8") as f:
         json.dump({k: v for k, v in d.items() if v}, f, ensure_ascii=False, indent=0)
     print(len(d), "palabras")

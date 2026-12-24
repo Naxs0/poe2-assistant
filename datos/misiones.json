@@ -142,10 +142,7 @@
     "The Horn of the Vastiri"
    ]
   ],
-  "sitio": [
-   "la Tormenta de arena",
-   "the Sandstorm"
-  ],
+  "sitio": "la Tormenta de arena",
   "haz": "Búscala en el mapa del desierto y toca ahí el cuerno: se abre el camino a Deshar"
  },
  {
@@ -473,7 +470,7 @@
   ],
   "quien": "Dannig",
   "zona": "G4_town",
-  "haz": "Son 4: Isla del clan, Bahía de las anclas, Isla Whakapanu e Isla de los alcaudones. Con los 4, habla con Makoru para ir a Punta del botín"
+  "haz": "Son 4: Isla del clan, Isla Whakapanu, Isla de los alcaudones y Bahía de las anclas. Con los 4, habla con Makoru para ir a Punta del botín"
  },
  {
   "objetos": [

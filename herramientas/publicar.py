@@ -36,7 +36,7 @@ CLAVES = os.path.join(os.path.expanduser("~"), ".poe2-assistant")
 PROGRAMA = "PoE2-Assistant.zip"
 # lo que lleva la aplicacion: carpeta, y que archivos de ella
 CONTENIDO = [("", r"version\.txt|LICENSE|README(\.es)?\.md|CREDITS\.md"), ("asistente", r".+\.(py|ps1)"), ("motor", r"motor\.(lua|py)"), ("imfast", r"imfast\.exe|licenses\.txt"),
-             ("datos", r"(bases|campana|es|misiones|objetos-es|suena)\.json|licenses\.txt"), ("datos/idiomas", r"\w+\.json")]
+             ("datos", r"(bases|campana|es|misiones|nombres|objetos-es|suena)\.json|licenses\.txt"), ("datos/idiomas", r"\w+\.json")]
 HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
 VOCES = [("es", "es_MX", "claude", "high", True), ("es", "es_AR", "daniela", "high", False), ("en", "en_GB", "cori", "high", True)]
 PIPER = ("https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip", "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea", 22477236)

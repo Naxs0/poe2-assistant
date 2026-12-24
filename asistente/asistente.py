@@ -450,7 +450,7 @@ class Asistente:
         return c
 
     def donde(self, vista=None):
-        """Lo pides tu: el proximo punto. Con el arbol abierto te lo marca; si no, deja copiado lo que hay que buscar en el."""
+        """Lo pides tu: el proximo punto. Deja copiado lo que hay que buscar en el arbol y, si esta abierto, te lo marca."""
         falta = self.falta_leer()
         if falta:
             return falta
@@ -464,12 +464,13 @@ class Asistente:
             c = consejos.de_puntos(n or 1, self.e, self.nombres, T("Tienes {} sin usar", consejos.puntos(n)) if n else T("Tu próximo punto"), T("Tienes {}", consejos.puntos(n)) + "." if n else "")
             if asc:
                 c["lineas"] += [(plural(asc, "También tienes 1 punto de ascendencia", "También tienes {} puntos de ascendencia"), True)]
-        if v and v["marcado"] == "aqui":
-            c["pie"], c["voz"] = T("Marcado en dorado"), c["voz"] + " " + (T("Te los marqué.") if v["cuantas"] > 1 else T("Te lo marqué."))
-            return c
         b = None if asc and not n else consejos.para_buscar(self.e, self.nombres)
         copiado = T("Copiado: {}. Pégalo con Ctrl+V en el buscador del árbol", b) if b and copiar(b) else ""
-        if v and v["marcado"]:
+        if v and copiado:
+            c["lineas"] += [(copiado, None)]
+        if v and v["marcado"] == "aqui":
+            c["pie"], c["voz"] = T("Marcado en dorado"), c["voz"] + " " + (T("Te los marqué.") if v["cuantas"] > 1 else T("Te lo marqué."))
+        elif v and v["marcado"]:
             c["pie"], c["voz"] = T("No se ve desde aquí: sigue la flecha y aprieta {} otra vez", w), c["voz"] + " " + T("Sigue la flecha.")
         elif v:
             c["pie"], c["voz"] = T("No pude ubicar el árbol. Aléjalo un poco y aprieta {} otra vez", w), c["voz"] + " " + T("Pero no pude ubicar el árbol. Aléjalo un poco y aprieta otra vez.")

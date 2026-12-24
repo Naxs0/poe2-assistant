@@ -400,7 +400,7 @@
   "nombre": "La llanura de huesos",
   "en": "The Bone Pits",
   "haz": "Derrota a Iktab y Ekbab y toma los colmillos de mastodonte",
-  "extra": "Reliquia del Clan del sol, la sueltan los enemigos: es para el altar del Valle de los titanes",
+  "extra": "Reliquia del clan del sol, la sueltan los enemigos: es para el altar del Valle de los titanes",
   "sigue": "la caravana: con los colmillos, el rubí y la esencia, Zarka hace el Cuerno de Vastiri. Tócalo en la Tormenta de arena del mapa del desierto y sigue a Deshar",
   "faltan": [
    "la caravana, para darle eso a Zarka, y después {}",
@@ -637,7 +637,7 @@
  "G3_4": {
   "nombre": "Las criptas venenosas",
   "en": "The Venom Crypts",
-  "haz": "Busca el veneno de serpiente y llévaselo a Servi, en el pueblo",
+  "haz": "Busca el veneno de cadáver de serpiente y llévaselo a Servi, en el pueblo",
   "mapa": [
    "Guarida de la sacerdotisa serpiente",
    "Den of the Serpent Priestess"
@@ -647,7 +647,7 @@
    "Guarida de la sacerdotisa serpiente",
    "Den of the Serpent Priestess"
   ],
-  "falta": "Busca el veneno de serpiente y llévaselo a Servi, en el campamento: una mejora permanente{veneno}",
+  "falta": "Busca el veneno de cadáver de serpiente y llévaselo a Servi, en el campamento: una mejora permanente{veneno}",
   "sigue": "Yermo infestado",
   "hacia": [
    "G3_2_1"
@@ -703,7 +703,7 @@
    "Grand Soul Core Nexus"
   ],
   "extra": null,
-  "sigue": "Ruinas de la jungla: usa el núcleo grande en el altar para abrir los canales",
+  "sigue": "Ruinas de la jungla: usa el núcleo de alma grande en el altar para abrir los canales",
   "hacia": [
    "G3_2_2"
   ],
@@ -1208,7 +1208,7 @@
  "G4_10": {
   "nombre": "La excavación",
   "en": "The Excavation",
-  "haz": "Derrota a Benedictus y entra al lugar de la excavación",
+  "haz": "Derrota a Benedictus y entra al Lugar de excavación",
   "mapa": [
    "La forja precursora",
    "The Precursor Forge"

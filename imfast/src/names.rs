@@ -97,7 +97,7 @@ pub fn item(o: &Item) -> String {
 pub fn currency(en: &str) -> String {
     static NAMES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
         let d = data::read_json(&data::path("datos/objetos-es.json")).unwrap_or_default();
-        d["otros"].as_object().into_iter().flatten().map(|(es, en)| (data::show(en), es.clone())).collect()
+        d["bases"].as_object().into_iter().flatten().map(|(es, v)| (data::show(&v[0]), es.clone())).collect()
     });
     if GAME.english("show_english_item_names") { en.to_string() } else { NAMES.get(en).cloned().unwrap_or_else(|| en.to_string()) }
 }
