@@ -160,6 +160,7 @@ static SOUNDS: LazyLock<Sounds> = LazyLock::new(|| {
     names.extend(b["bases"].as_object().into_iter().flatten().map(|(_, v)| show(&v[0])));
     names.extend(names::gem_slugs().into_iter().map(|k| k.replace('_', " ")));
     names.extend(prices::current().order.iter().cloned());
+    names.extend(QUESTS.as_array().into_iter().flatten().flat_map(|g| g.list("objetos")).filter(|n| n[0] != n[1]).map(|n| show(&n[1])));
     names.remove("");
     let mut words: HashMap<String, String> =
         data::read_json(&data::path("datos/suena.json")).unwrap_or_default().as_object().into_iter().flatten().map(|(k, v)| (k.clone(), show(v))).collect();
@@ -982,7 +983,7 @@ pub fn key_of(order: &str) -> String {
 }
 
 pub fn help() -> Card {
-    let mut lines = vec![(format!("Ctrl+C:  {}", T!("¿me sirve este objeto?")), None)];
+    let mut lines = vec![(format!("Ctrl+C:  {}", T!("¿me sirve este objeto? Si es de misión, a dónde va")), None)];
     lines.extend(QUESTIONS.iter().filter_map(|(o, q)| Some((format!("{}:  {}", shortcut(o)?, T!(q)), None))));
     lines.push((T!("Con el árbol abierto, {} te marca el punto; al tallar, {} te marca la gema", key_of("puntos"), key_of("gemas")), Some(true)));
     let c = Card::new(T!("Atajos del asistente"), INFO, lines).say(T!("Estos son los atajos."));
@@ -1381,7 +1382,7 @@ pub fn summary(e: &Json, free: i64, sheet: Option<&Sheet>) -> Card {
                 plural(l.len() as i64, "Te falta un premio permanente de la campaña", "Te faltan {} premios permanentes de la campaña")
             };
             lines.push((t, Some(l.is_empty())));
-            lines.extend(l.iter().take(3).map(|(k, _)| (reward(k), None)));
+            lines.extend(l.iter().take(3).map(|(k, _)| (reward(k, f.zone.as_deref().unwrap_or("")), None)));
         }
     }
     let mut voice = vec![match low.first() {
@@ -1489,6 +1490,9 @@ static CAMPAIGN: LazyLock<Campaign> = LazyLock::new(|| {
     Campaign { keys: zones.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default(), zones }
 });
 
+/// Quest items: where each one goes and what to do with it.
+static QUESTS: LazyLock<Json> = LazyLock::new(|| data::read_json(&data::path("datos/misiones.json")).unwrap_or_default());
+
 fn zone(k: &str) -> &'static Json {
     &CAMPAIGN.zones[k]
 }
@@ -1503,19 +1507,104 @@ pub fn place(k: &str) -> String {
     zone(k).text(if lang::GAME.english("language") { "en" } else { "nombre" }).to_string()
 }
 
-pub fn of_zone(k: &str) -> Option<Card> {
+/// Its name and, if it is not in the act you are in, which act it belongs to.
+fn place_from(k: &str, here: &str) -> String {
+    if act_of(k) == act_of(here) { place(k) } else { T!("{} (acto {})", place(k), act_of(k).unwrap_or(0)) }
+}
+
+/// The name that the map of the game shows when you get close to that spot. `d`: what campana.json or misiones.json say.
+fn on_map(d: &Json, which: &str) -> Option<String> {
+    d.opt(which).map(|m| show(&m[lang::GAME.english("language") as usize]))
+}
+
+fn with_map(text: String, m: Option<&String>) -> String {
+    if let Some(m) = m { T!("{} (en el mapa: {})", text, m) } else { text }
+}
+
+fn map_foot(named: bool, other: &str) -> String {
+    T!(if named { "Los nombres del mapa salen cuando estás cerca" } else { other })
+}
+
+fn been(k: &str, visited: &[String]) -> bool {
+    visited.iter().any(|v| v == k)
+}
+
+/// Whether you already went beyond that zone.
+pub fn passed(k: &str, visited: &[String]) -> bool {
+    zone(k).list("hacia").iter().any(|x| been(x.as_str().unwrap_or(""), visited))
+}
+
+/// Where the story is: the last zone you stepped on without having gone beyond it.
+fn story_at(visited: &[String]) -> Option<&str> {
+    let act = visited.iter().filter(|k| zone(k).yes("sigue")).map(|k| act_of(k)).max()?;
+    let mut last = visited.iter().rev().filter(|k| zone(k).yes("sigue") && act_of(k) == act).map(String::as_str);
+    last.clone().find(|k| !passed(k, visited)).or_else(|| last.next())
+}
+
+/// Where to go once you finish that zone. When the order is free (the islands, the relics), what you have not visited yet.
+fn next_from(k: &str, visited: &[String]) -> String {
+    let free = &zone(k)["faltan"];
+    let unseen = |chain: &Json| chain.as_array()?.iter().filter_map(Json::as_str).find(|x| !been(x, visited)).map(place);
+    let left: Vec<String> = free[1].as_array().into_iter().flatten().filter_map(unseen).collect();
+    if left.is_empty() { T!(zone(k).text("sigue")) } else { T!(free[0].as_str().unwrap_or(""), join_with(&left, &T!(" o "))) }
+}
+
+fn story(at: &str, here: &str, visited: &[String]) -> String {
+    T!("La historia va en {}. Si ya terminaste ahí, ve a {}", place_from(at, here), next_from(at, visited))
+}
+
+fn reward_text(k: &str) -> String {
+    let z = zone(k);
+    guide::active().choice(&T!(z.text(if z.yes("falta") { "falta" } else { "extra" })))
+}
+
+/// What to do in a zone. `lacks`: if you already left it behind, whether its reward is missing.
+/// `tell`: you asked, so the voice also says where the story is if it is not here any more.
+pub fn of_zone(k: &str, visited: &[String], lacks: Option<bool>, tell: bool) -> Option<Card> {
     let z = zone(k);
     let what = T!(z.opt("haz")?.as_str()?);
-    let mut lines = vec![(what.clone(), None)];
-    let extra = z.yes("extra").then(|| guide::active().choice(&T!(z.text("extra"))));
-    if let Some(x) = &extra {
-        lines.push((T!("Premio: {}", x), Some(true)));
+    let (mut goal, mut prize) = (on_map(z, "mapa"), on_map(z, "mapa_extra"));
+    let (mut lines, mut voice): (Vec<Line>, String) = (vec![], format!("{}.", place(k)));
+    let color = match lacks {
+        None => {
+            voice += &format!(" {what}.");
+            lines.push((with_map(what, goal.as_ref()), None));
+            if z.yes("extra") {
+                let extra = guide::active().choice(&T!(z.text("extra")));
+                voice += &format!(" {}", T!("Ojo con el premio: {}.", extra));
+                lines.push((with_map(T!("Premio: {}", extra), prize.as_ref().filter(|_| prize != goal)), Some(true)));
+            }
+            INFO
+        }
+        Some(true) => {
+            let t = T!("Te falta aquí: {}", reward_text(k));
+            voice += &format!(" {t}.");
+            lines.push((with_map(t, prize.as_ref()), Some(false)));
+            goal = None;
+            DOUBT
+        }
+        Some(false) => {
+            let t = T!("Ya tienes el premio de aquí");
+            voice += &format!(" {t}.");
+            lines.push((t, Some(true)));
+            (goal, prize) = (None, None);
+            GOOD
+        }
+    };
+    if let Some(m) = &prize {
+        voice += &format!(" {}", T!("En el mapa se llama {}.", m));
     }
-    if z.yes("sigue") {
-        lines.push((T!("Después: {}", T!(z.text("sigue"))), None));
+    let at = story_at(visited);
+    if z.yes("sigue") && (!passed(k, visited) || at.is_some_and(|p| z.list("hacia").iter().any(|x| x == p))) {
+        lines.push((T!("Después: {}", next_from(k, visited)), None));
+    } else if let Some(p) = at {
+        let t = story(p, k, visited);
+        if tell {
+            voice += &format!(" {t}.");
+        }
+        lines.push((t, None));
     }
-    let voice = format!("{}. {what}.", place(k)) + &extra.map(|x| " ".to_string() + &T!("Ojo con el premio: {}.", x)).unwrap_or_default();
-    Some(Card::new(place(k), INFO, lines).say(voice).foot(T!("Guía de campaña")))
+    Some(Card::new(place(k), color, lines).say(voice).foot(map_foot(goal.or(prize).is_some(), "Guía de campaña")))
 }
 
 /// Some zones have variants (G2_8 and G2_8a): they are the same one.
@@ -1583,61 +1672,161 @@ pub fn missing_rewards(f: &Sheet, e: &Json) -> Vec<(String, bool)> {
     r
 }
 
-pub fn reward(k: &str) -> String {
-    format!("{} ({})", guide::active().choice(&T!(zone(k).text("extra"))), place(k))
+/// Whether the permanent reward of that zone is missing, or None if it has none or it cannot be known.
+pub fn lacks_reward(k: &str, f: &Sheet, e: &Json) -> Option<bool> {
+    let k = same_zone(k);
+    if zone(k).get("nodos").is_none() && !gives_points(k) {
+        return None;
+    }
+    if missing_rewards(&Sheet { zone: None, ..f.clone() }, e).iter().any(|x| x.0 == k) {
+        return Some(true);
+    }
+    (!gives_points(k) || been("G1_1", &f.visited)).then_some(false)
 }
 
-pub fn rewards_title(n: i64) -> String {
+/// Where it is, seen from the zone you are in, and what to do there to have it.
+pub fn reward(k: &str, here: &str) -> String {
+    format!("{}: {}", place_from(k, here), reward_text(k))
+}
+
+fn rewards_title(n: i64) -> String {
     plural(n, "Te falta un premio de antes", "Te faltan {} premios de antes")
 }
 
-/// Card with the missing rewards.
-pub fn of_rewards(l: &[(String, bool)], title: String) -> Card {
-    let mut lines: Vec<Line> = l.iter().take(5).map(|(k, _)| (reward(k), None)).collect();
-    if l.len() > 5 {
-        lines.push((T!("Y {} más", l.len() - 5), None));
-    }
-    let voice = format!("{title}.");
-    Card::new(title, DOUBT, lines).say(voice).foot(T!("Son para siempre: vale la pena volver por ellos"))
+/// For the voice: how many are missing and, if they are few, where.
+fn rewards_said(l: &[(String, bool)]) -> String {
+    let t = rewards_title(l.len() as i64);
+    if l.len() <= 3 { T!("{}, en {}.", t, join(&l.iter().map(|x| place(&x.0)).collect::<Vec<_>>())) } else { format!("{t}.") }
 }
 
-/// Answers "what now?": the current zone, or where to go on if you are in a town.
-pub fn what_now(here: &str, visited: &[String], e: &Json, sheet: Option<&Sheet>) -> Option<Card> {
-    let guided = |k: &str| zone(k).get("haz").is_some();
-    let last = visited.iter().rev().find(|v| guided(v));
-    let mut c = if guided(here) {
-        of_zone(here)?
-    } else {
-        let k = last?;
-        let (z, n) = (zone(k), place(k));
-        if z.yes("sigue") {
-            let next = T!(z.text("sigue"));
-            let lines = vec![(T!("Lo último nuevo fue {}", n), None), (T!(z.text("haz")), None), (T!("Después: {}", next), None)];
-            Card::new(T!("Sigue por aquí"), INFO, lines).say(T!("Lo último que abriste fue {}. Si ya terminaste ahí, ve a {}.", n, next))
-        } else {
-            Card::new(T!("Sigue por aquí"), INFO, vec![(n.clone(), None)]).say(n)
-        }
-    };
-    let act = last.and_then(|k| act_of(k)).map(|a| format!("G{a}")).unwrap_or_default() + "_";
-    let left: Vec<String> = CAMPAIGN
-        .keys
-        .iter()
-        .filter(|k| k.starts_with(&act) && zone(k).yes("extra") && !visited.contains(k) && !k.ends_with(['a', 's']))
-        .take(3)
-        .map(|k| place(k))
-        .collect();
-    if !left.is_empty() {
-        c.lines.push((T!("Con premio y sin pisar: {}", some(left)), None));
+/// Card with the missing rewards. `here`: the zone you are in.
+pub fn of_rewards(l: &[(String, bool)], here: &str) -> Card {
+    let mut lines: Vec<Line> = l.iter().take(3).map(|(k, _)| (reward(k, here), None)).collect();
+    if l.len() > 3 {
+        lines.push((T!("Y {} más", l.len() - 3), None));
     }
-    let l = sheet.map(|f| missing_rewards(f, e)).unwrap_or_default();
+    Card::new(rewards_title(l.len() as i64), DOUBT, lines).say(rewards_said(l)).foot(T!("Son para siempre: vale la pena volver por ellos"))
+}
+
+/// Zones with a reward, in the same act as `at`, that you can already enter and that the story does not go through.
+fn aside(at: &str, visited: &[String]) -> Vec<String> {
+    let on_the_way: HashSet<&str> = CAMPAIGN.keys.iter().flat_map(|k| zone(k).list("hacia")).filter_map(Json::as_str).collect();
+    let open = |k: &str| zone(k).opt("tras").or(zone(k).opt("desde")).and_then(Json::as_str).is_some_and(|x| been(x, visited));
+    let named = |k: &String| {
+        let (z, from) = (zone(k), zone(k).text("desde"));
+        let how = if z.yes("como") { T!(z.text("como")) } else if from.ends_with("_town") { return place(k) } else { T!("desde {}", place(from)) };
+        format!("{} ({how})", place(k))
+    };
+    CAMPAIGN.keys.iter().filter(|k| act_of(k) == act_of(at) && zone(k).yes("extra") && !on_the_way.contains(k.as_str()) && !been(k, visited) && open(k)).take(3).map(named).collect()
+}
+
+/// Answers "what now?": the current zone or, if you are in a town, where the story is.
+pub fn what_now(here: &str, visited: &[String], e: &Json, sheet: Option<&Sheet>) -> Option<Card> {
+    let (at, mut l, mut lacks) = (story_at(visited), sheet.map(|f| missing_rewards(f, e)).unwrap_or_default(), None);
+    let back = at.is_some_and(|p| act_of(here).unwrap_or(9) < act_of(p).unwrap_or(0)); // in an act you already finished
+    let mut c = if zone(here).get("haz").is_some() && (at == Some(here) || !here.ends_with("_town")) {
+        lacks = sheet.filter(|_| passed(here, visited)).and_then(|f| lacks_reward(here, f, e));
+        of_zone(here, visited, lacks, lacks != Some(true))?
+    } else {
+        let p = at?;
+        let t = story(p, here, visited);
+        if back && !l.is_empty() {
+            l.sort_by_key(|x| act_of(&x.0) != act_of(here)); // surely you came back for them: first, the ones of this act
+            let mut c = of_rewards(&l, here);
+            c.voice += &format!(" {t}.");
+            c.lines.push((t, None));
+            return Some(c);
+        }
+        let m = on_map(zone(p), "mapa");
+        let lines = vec![
+            (T!("La historia va en {}", place_from(p, here)), None),
+            (with_map(T!(zone(p).text("haz")), m.as_ref()), None),
+            (T!("Después: {}", next_from(p, visited)), None),
+        ];
+        Card::new(T!("Sigue por aquí"), INFO, lines).say(format!("{t}.")).foot(map_foot(m.is_some(), "Guía de campaña"))
+    };
+    let others = at.filter(|_| !back).map(|p| aside(p, visited)).unwrap_or_default();
+    if !others.is_empty() {
+        c.lines.push((T!("Con premio y sin pisar: {}", some(others)), None));
+    }
     if !l.is_empty() {
-        c.lines.extend(l.iter().take(2).map(|(k, _)| (T!("Te falta: {}", reward(k)), Some(false))));
+        c.lines.extend(l.iter().take(2).map(|(k, _)| (T!("Te falta en {}", reward(k, here)), Some(false))));
         if l.len() > 2 {
             c.lines.push((T!("Y {} más", l.len() - 2), Some(false)));
         }
-        c.voice += &format!(" {}.", rewards_title(l.len() as i64));
+        if lacks != Some(true) {
+            c.voice += &format!(" {}", rewards_said(&l)); // if the one of this zone is missing, the voice only talks about it
+        }
     }
     Some(c)
+}
+
+/// A quest item: where it goes, what to do with it and what you get. None if it is not one.
+pub fn of_quest(o: &Item, here: &str, visited: &[String]) -> Option<Card> {
+    static KIND: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)misi[oó]n|quest").unwrap());
+    static USE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)clic derecho|right[- ]click").unwrap());
+    const FOOT: &str = "Objeto de misión";
+    let name = o.name.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+    let same = |names: &&Json| names.as_array().into_iter().flatten().any(|n| show(n).to_lowercase() == name);
+    let Some((names, g)) = QUESTS.as_array().into_iter().flatten().find_map(|g| Some((g.list("objetos").iter().find(same)?, g))) else {
+        if o.thing.is_some() || !KIND.is_match(&format!("{} {}", o.class, o.rarity)) {
+            return None;
+        }
+        // it is not in my notes: at least, what the item itself says
+        let usable = o.detail.iter().any(|x| USE.is_match(x));
+        let t = if usable { T!("Úsalo ya") } else { T!("Es de una misión") };
+        let mut lines: Vec<Line> = std::iter::once(&o.name).chain(o.detail.iter().take(3)).map(|x| (x.clone(), None)).collect();
+        if !usable {
+            lines.push((T!("No tengo anotado a dónde va"), None));
+        }
+        let voice = format!("{}. {t}.", o.name);
+        return Some(Card::new(t, if usable { GOOD } else { DOUBT }, lines).say(voice).foot(T!(FOOT)));
+    };
+    let name = show(&names[lang::GAME.english("show_english_item_names") as usize]);
+    let gives = g.opt("da").map(|d| guide::active().choice(&T!(d.as_str().unwrap_or(""))));
+    let given = gives.as_ref().map(|d| format!(" {}", T!("Te da {}.", d))).unwrap_or_default();
+    let prize = gives.map(|d| (T!("Premio: {}", d), Some(true)));
+    let Some(what) = g.opt("haz").and_then(Json::as_str).map(|t| T!(t)) else {
+        let t = T!("Úsalo ya");
+        let voice = format!("{name}. {t}.{given}");
+        let lines = [(name, None), (T!("Clic derecho en él, en tu inventario"), None)].into_iter().chain(prize).collect();
+        return Some(Card::new(t, GOOD, lines).say(voice).foot(T!(FOOT)));
+    };
+    let (k, m, someone) = (g.text("zona"), on_map(g, "mapa"), g.yes("quien"));
+    let from = zone(k).text("desde");
+    let (title, whereabouts) = if someone {
+        let w = if k != here {
+            T!("Está en {}", place_from(k, here))
+        } else if k.ends_with("_town") {
+            T!("Está aquí, en el pueblo")
+        } else {
+            T!("Está aquí, en esta zona")
+        };
+        (T!("Llévaselo a {}", g.text("quien")), Some(w))
+    } else if let Some(spot) = on_map(g, "sitio") {
+        (T!("Llévalo a {}", spot), None)
+    } else if k.is_empty() {
+        (T!("Se usa ahí mismo"), None)
+    } else if k == here {
+        (T!("Se usa aquí"), None)
+    } else if been(k, visited) {
+        (T!("Llévalo a {}", place_from(k, here)), Some(T!("Ya estuviste ahí: ve por el punto de ruta")))
+    } else if been(from, visited) {
+        (T!("Llévalo a {}", place_from(k, here)), Some(T!("Se entra desde {}", place(from))))
+    } else {
+        (T!("Guárdalo para {}", place_from(k, here)), Some(T!("Aún no llegas ahí: está más adelante")))
+    };
+    let mut voice = format!("{name}. {title}.");
+    if let Some(w) = whereabouts.as_ref().filter(|_| someone) {
+        voice += &format!(" {w}.");
+    }
+    if let Some(m) = &m {
+        voice += &format!(" {}", T!("En el mapa se llama {}.", m));
+    }
+    voice += &format!(" {what}.{given}");
+    let on = m.as_ref().map(|m| T!("En el mapa: {}", m));
+    let lines = [Some(name), whereabouts, on, Some(what)].into_iter().flatten().map(|x| (x, None)).chain(prize).collect();
+    Some(Card::new(title, GOOD, lines).say(voice).foot(map_foot(m.is_some(), FOOT)))
 }
 
 /// Every zone of the campaign, in order.

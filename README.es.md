@@ -16,12 +16,12 @@ Un asistente pequeño que te dice qué hacer mientras juegas Path of Exile 2, si
 
 - **Árbol de pasivas.** Cuando ganas un punto, te dice dónde lo quiere tu guía. Abre el árbol, aprieta `Ctrl+Alt+W` y un aro dorado te marca el lugar exacto.
 - **Gemas.** Te dice qué habilidades y asistencias usar, en qué orden y qué te falta para cada una. Al tallar una gema, `Ctrl+Alt+E` te marca cuál elegir.
-- **Objetos.** Copia un objeto en el juego con `Ctrl+C` y lo compara con lo que llevas puesto: daño, aguante y resistencias, calculados para tu build. Los únicos, las monedas y las esencias traen además un precio aproximado.
-- **Campaña.** En cada zona nueva te dice qué hacer, qué premio tiene y adónde ir después. También recuerda los premios permanentes que te saltaste.
+- **Objetos.** Copia un objeto en el juego con `Ctrl+C` y lo compara con lo que llevas puesto: daño, aguante y resistencias, calculados para tu build. Los únicos, las monedas y las esencias traen además un precio aproximado. Si es un objeto de misión, te dice a dónde llevarlo, qué hacer ahí con él y qué te dan.
+- **Campaña.** En cada zona nueva te dice qué hacer, cómo se llama ese sitio en tu mapa, qué premio tiene y adónde ir después. También recuerda los premios permanentes que te saltaste, y te avisa cuando vuelves a esa zona.
 - **Filtro de botín.** Crea un filtro de objetos para tu guía, con sonidos para lo que importa.
 - **Voz.** Puede decirte todo con una voz natural, para que no quites los ojos de la pelea.
 
-![Cuatro avisos del asistente: dónde va tu punto nuevo, qué gema tallar, unos guantes mejores que los tuyos y qué hacer en la zona a la que acabas de entrar](docs/cards-es.png)
+![Seis avisos del asistente: dónde va tu punto nuevo, qué gema tallar, a dónde llevar un objeto de misión, unos guantes mejores que los tuyos, qué hacer en la zona a la que acabas de entrar y un premio que dejaste atrás](docs/cards-es.png)
 
 Solo aconseja: nunca juega por ti.
 
@@ -38,7 +38,7 @@ Solo aconseja: nunca juega por ti.
 
 | Teclas | Para qué |
 | --- | --- |
-| `Ctrl+C` sobre un objeto | ¿Me sirve este objeto? |
+| `Ctrl+C` sobre un objeto | ¿Me sirve este objeto? Si es de misión, ¿a dónde va? |
 | `Ctrl+Alt+Q` | ¿Qué hago ahora? |
 | `Ctrl+Alt+W` | ¿Dónde pongo mi punto? |
 | `Ctrl+Alt+E` | ¿Qué habilidades pongo? |

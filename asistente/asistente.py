@@ -315,6 +315,7 @@ class Asistente:
         self.hechas, self.frenado, self.pendiente = [], 0.0, False  # lo recien tallado; hasta cuando frena la cuenta
         self.tallando = 0.0  # la ultima vez que preguntaste por una gema sin tallar: mientras tanto, tu cuenta se lee mas seguido
         self.sin_cuenta = 0.0  # tu cuenta no esta conectada: la fecha del archivo de la sesion, para notar cuando la conectas
+        self.vueltas = set()  # las zonas donde ya te recorde el premio que dejaste
         self.puestos = {}  # hueco -> (hora, objeto) que te recomende ponerte y tu cuenta quiza aun no muestra
         self.vista, self.calculo, self.intento = None, (None, None), 0.0  # marcas en pantalla; tus gemas ya calculadas; ultima lectura de la cuenta
         try:  # la ultima lectura sigue contando aunque el asistente se reinicie (al actualizarse): no se gasta otra al arrancar
@@ -407,7 +408,18 @@ class Asistente:
         if self.importar(prisa=True) not in (None, "frenado") or self.falta_leer():
             return None  # sin datos frescos no se afirma nada
         l = [x for x in consejos.premios_faltan(self.reg.d, self.e) if x[1]]
-        return con("premios", consejos.de_premios(l, consejos.titulo_premios(len(l)))) if l else None
+        return con("premios", consejos.de_premios(l, self.reg.d["zona"])) if l else None
+
+    def de_vuelta(self, zona):
+        """Volviste a una zona que ya habias dejado atras: si te falta su premio, se muestra una vez."""
+        f = self.reg.d
+        falta = lambda: consejos.falta_en(zona, f, self.e)
+        if (f["nombre"], zona) in self.vueltas or self.falta_leer() or not consejos.pasada(zona, f["visitadas"]) or not falta():
+            return None
+        if self.importar(prisa=True) not in (None, "frenado") or not falta():
+            return None  # sin datos frescos no se afirma nada
+        self.vueltas.add((f["nombre"], zona))
+        return con("premios", consejos.de_zona(zona, f["visitadas"], True))
 
     def aplicar(self, lista):
         r = self.motor.pedir("asignar", lista=lista)
@@ -580,7 +592,7 @@ class Asistente:
             lineas.append((T("No pude leerlo de tu cuenta todavía: lo intento en el pueblo"), False))
         else:
             l = [x for x in consejos.premios_faltan(self.reg.d, self.e) if x[1]]
-            lineas += [(T("Te falta: {}", consejos.premio(k)), None) for k, _ in l[:2]]
+            lineas += [(T("Te falta en {}", consejos.premio(k, self.reg.d["zona"])), None) for k, _ in l[:2]]
         return con("inicio", consejos.consejo(T("Cambiaste de personaje"), consejos.INFO, lineas, T("Cambiaste de personaje. Ahora sigo a {}, con su guía.", nombre) if guia else T("Cambiaste de personaje. Ahora sigo a {}.", nombre)))
 
     def recordar_guia(self):
@@ -664,6 +676,9 @@ class Asistente:
 
     def objeto(self, texto):
         o = objetos.leer(texto, self.dic)
+        c = consejos.de_mision(o, self.reg.d["zona"], self.reg.d["visitadas"])
+        if c:
+            return con("objetos", c)
         c = self.evaluar(o)
         if c and o.get("base") and time.time() < self.frenado:  # sin poder leer la cuenta: que se sepa
             c["lineas"].append((T("Tu cuenta pide esperar {} s: si te cambiaste algo, quizá aún no lo veo", int(self.frenado - time.time())), None))
@@ -808,7 +823,9 @@ class Asistente:
             if d["zona"] != zona:
                 zona = d["zona"]
                 if d["nueva"]:  # solo la primera vez que este personaje pisa la zona
-                    self.tareas.put((lambda z=zona: con("zonas", consejos.de_zona(z)), ()))
+                    self.tareas.put((lambda z=zona, v=list(d["visitadas"]): con("zonas", consejos.de_zona(z, v)), ()))
+                else:
+                    self.tareas.put((self.de_vuelta, (zona,)))
                 if recordado and time.time() - recordado > 60:
                     recordado = min(recordado, time.time() - 301)  # cambiar de zona adelanta el recordatorio
                 if zona and zona.endswith("_town") and time.time() - self.leido > 300:  # al volver al pueblo, refresca el equipo

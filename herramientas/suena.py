@@ -67,6 +67,7 @@ def main():
     leer = lambda f: json.load(open(os.path.join(RAIZ, "datos", f), encoding="utf-8"))
     o, b = leer("objetos-es.json"), leer("bases.json")
     nombres = set(o["gemas"].values()) | set(o["otros"].values()) | {v[0] for v in b["bases"].values()} | set(b["unicos"].values()) | {k.replace("_", " ") for k in leer("es.json")["gemas"]}
+    nombres |= {en for g in leer("misiones.json") for es, en in g["objetos"] if es != en}
     nombres |= set(leer("precios.json")["cosas"]) | {"Uncut Skill Gem", "Uncut Support Gem", "Uncut Spirit Gem"}
     palabras = sorted({p.lower() for n in nombres for p in re.findall(r"[^\W\d_][\w'’-]*", n)})
     d = {}

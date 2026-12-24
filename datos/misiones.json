@@ -1,0 +1,923 @@
+[
+ {
+  "objetos": [
+   [
+    "Faja rúnica",
+    "Runed Girdle"
+   ],
+   [
+    "Guarda rúnica",
+    "Runed Guard"
+   ],
+   [
+    "Casquete rúnico",
+    "Runed Skull Cap"
+   ]
+  ],
+  "quien": "Renly",
+  "zona": "G1_town",
+  "haz": "Junta las 3 piezas del valle rojo y dáselas: con ellas Renly hace las estacas rúnicas"
+ },
+ {
+  "objetos": [
+   [
+    "Estacas rúnicas",
+    "Runed Spikes"
+   ]
+  ],
+  "zona": "G1_4",
+  "haz": "Clávalas en las runas del Árbol de las almas: así se libera el Encapuchado"
+ },
+ {
+  "objetos": [
+   [
+    "Fragmento de llave del cementerio de Asinia",
+    "Asinia's Memorial Key Piece"
+   ],
+   [
+    "Fragmento de llave del cementerio de Draven",
+    "Draven's Memorial Key Piece"
+   ]
+  ],
+  "zona": "G1_7",
+  "haz": "Con los 2 fragmentos, el de Asinia y el de Draven, se abre el portón"
+ },
+ {
+  "objetos": [
+   [
+    "Anillo del Conde Lachlann",
+    "Count Lachlann's Ring"
+   ]
+  ],
+  "quien": "Una",
+  "zona": "G1_town",
+  "haz": "Dáselo: con él, Una revive al Encapuchado"
+ },
+ {
+  "objetos": [
+   [
+    "Laúd de Una",
+    "Una's Lute"
+   ]
+  ],
+  "quien": "Una",
+  "zona": "G1_town",
+  "haz": "Devuélveselo y habla otra vez",
+  "da": "2 puntos de pasiva"
+ },
+ {
+  "objetos": [
+   [
+    "Herramientas de herrería",
+    "Smithing Tools"
+   ]
+  ],
+  "quien": "Renly",
+  "zona": "G1_town",
+  "haz": "Devuélveselas",
+  "da": "la mesa de reciclaje, que desarma lo que no usas"
+ },
+ {
+  "objetos": [
+   [
+    "Runa en blanco",
+    "Blank Rune"
+   ]
+  ],
+  "quien": "Renly",
+  "zona": "G1_town",
+  "haz": "Dásela y elige cuál quieres",
+  "da": "una runa a tu elección"
+ },
+ {
+  "objetos": [
+   [
+    "Martillo reforjador",
+    "Reforging Hammer"
+   ]
+  ],
+  "quien": "Varric",
+  "zona": "G1_town",
+  "haz": "Dáselo y haz lo que te pide",
+  "da": "la mesa de reforja"
+ },
+ {
+  "objetos": [
+   [
+    "Espada del caballero",
+    "Knight's Sword"
+   ]
+  ],
+  "zona": "G1_7",
+  "mapa": [
+   "Tumba del caballero",
+   "Knight's Grave"
+  ],
+  "haz": "Ponla en la estatua de esa tumba",
+  "da": "un orbe de alquimia"
+ },
+ {
+  "objetos": [
+   [
+    "Colmillos de mastodonte",
+    "Mastodon Tusks"
+   ],
+   [
+    "El rubí de fuego",
+    "The Flame Ruby"
+   ],
+   [
+    "La esencia del agua",
+    "The Essence of Water"
+   ]
+  ],
+  "quien": "Zarka",
+  "zona": "G2_town",
+  "haz": "Con los colmillos, el rubí y la esencia, Zarka hace el Cuerno de Vastiri"
+ },
+ {
+  "objetos": [
+   [
+    "El cuerno de Vastiri",
+    "The Horn of the Vastiri"
+   ]
+  ],
+  "sitio": [
+   "la Tormenta de arena",
+   "the Sandstorm"
+  ],
+  "haz": "Búscala en el mapa del desierto y toca ahí el cuerno: se abre el camino a Deshar"
+ },
+ {
+  "objetos": [
+   [
+    "Reliquia del clan de Kabala",
+    "Kabala Clan Relic"
+   ],
+   [
+    "Reliquia del clan del sol",
+    "Sun Clan Relic"
+   ]
+  ],
+  "zona": "G2_6",
+  "mapa": [
+   "Medallón",
+   "Medallion"
+  ],
+  "haz": "Pon las 2 reliquias, la de Kabala y la del sol, en el altar",
+  "da": "un espacio más para viales{talisman}"
+ },
+ {
+  "objetos": [
+   [
+    "Símbolo del tercer pacto",
+    "Sigil of the Third Pact"
+   ]
+  ],
+  "zona": "G2_6",
+  "mapa": [
+   "Medallón",
+   "Medallion"
+  ],
+  "haz": "Ponlo en el altar"
+ },
+ {
+  "objetos": [
+   [
+    "Última carta",
+    "Final Letter"
+   ]
+  ],
+  "quien": "Shambrin",
+  "zona": "G2_town",
+  "haz": "Dásela y habla otra vez",
+  "da": "2 puntos de pasiva"
+ },
+ {
+  "objetos": [
+   [
+    "Barya de Balbala",
+    "Balbala's Barya"
+   ]
+  ],
+  "zona": "G2_13",
+  "haz": "Ponla en el Altar de reliquias y completa la prueba",
+  "da": "2 puntos de ascendencia"
+ },
+ {
+  "objetos": [
+   [
+    "Núcleo de alma pequeño",
+    "Small Soul Core"
+   ]
+  ],
+  "zona": "G3_6_1",
+  "haz": "Ponlo en un altar de piedra: abre el paso"
+ },
+ {
+  "objetos": [
+   [
+    "Núcleo de alma mediano",
+    "Medium Soul Core"
+   ]
+  ],
+  "zona": "G3_6_2",
+  "haz": "Pon uno en cada generador: son 2"
+ },
+ {
+  "objetos": [
+   [
+    "Núcleo de alma grande",
+    "Large Soul Core"
+   ]
+  ],
+  "zona": "G3_3",
+  "haz": "Ponlo en el altar de piedra: abre Los canales de Matlan"
+ },
+ {
+  "objetos": [
+   [
+    "Núcleo helado",
+    "Frost Core"
+   ]
+  ],
+  "zona": "G3_9",
+  "mapa": [
+   "Flujo fundido",
+   "Molten Flow"
+  ],
+  "haz": "Ponlo en el altar de piedra: enfría la lava y puedes cruzar hasta el cofre"
+ },
+ {
+  "objetos": [
+   [
+    "Veneno de cadáver de serpiente",
+    "Corpse-snake Venom"
+   ]
+  ],
+  "quien": "Servi",
+  "zona": "G3_town",
+  "haz": "Dáselo y elige 1 de los 3 elixires",
+  "da": "una mejora permanente{veneno}"
+ },
+ {
+  "objetos": [
+   [
+    "Ídolo de la puerta del templo",
+    "Temple Door Idol"
+   ]
+  ],
+  "quien": "Alva",
+  "zona": "G3_town",
+  "haz": "Enséñaselo y abre la puerta del Templo de Kopec, ahí en el campamento"
+ },
+ {
+  "objetos": [
+   [
+    "Lanza fantasmal de Ignagduk",
+    "Ignagduk's Ghastly Spear"
+   ]
+  ],
+  "quien": "Servi",
+  "zona": "G3_town",
+  "haz": "Enséñasela: es la prueba de que venciste a la bruja",
+  "da": "un frasco"
+ },
+ {
+  "objetos": [
+   [
+    "El martillo de Kamasa",
+    "The Hammer of Kamasa"
+   ]
+  ],
+  "quien": "Oswald",
+  "zona": "G3_town",
+  "haz": "Dáselo",
+  "da": "la Mesa del Maestro de la forja, una gema y un orbe del artesano"
+ },
+ {
+  "objetos": [
+   [
+    "Ídolo dorado",
+    "Golden Idol"
+   ],
+   [
+    "Ídolo grande",
+    "Grand Idol"
+   ],
+   [
+    "Ídolo glorioso",
+    "Glorious Idol"
+   ],
+   [
+    "Ídolo exquisito",
+    "Exquisite Idol"
+   ],
+   [
+    "Ídolo elegante",
+    "Elegant Idol"
+   ],
+   [
+    "Ídolo excepcional",
+    "Exceptional Idol"
+   ],
+   [
+    "Emblema dorado",
+    "Golden Emblem"
+   ]
+  ],
+  "quien": "Oswald",
+  "zona": "G3_town",
+  "haz": "Cámbiaselo",
+  "da": "oro"
+ },
+ {
+  "objetos": [
+   [
+    "Ultimátum inscrito quimérico",
+    "Chimeral Inscribed Ultimatum"
+   ]
+  ],
+  "zona": "G3_10_Airlock",
+  "haz": "Ponlo en la ofrenda del templo y completa los desafíos",
+  "da": "2 puntos de ascendencia"
+ },
+ {
+  "objetos": [
+   [
+    "Hongo rojo",
+    "Red Mushroom"
+   ],
+   [
+    "Hongo verde",
+    "Green Mushroom"
+   ],
+   [
+    "Hongo azul",
+    "Blue Mushroom"
+   ]
+  ],
+  "zona": "G3_11",
+  "mapa": [
+   "Refugio burbujeante",
+   "Bubbling Respite"
+  ],
+  "haz": "Junta los 3, rojo, verde y azul, y échalos en el caldero",
+  "da": "un frasco de vida y uno de maná"
+ },
+ {
+  "objetos": [
+   [
+    "Corazón sacrificial",
+    "Sacrificial Heart"
+   ]
+  ],
+  "zona": "G3_16",
+  "mapa": [
+   "Sacrificio de sangre",
+   "Blood Sacrifice"
+  ],
+  "haz": "Toma la daga que hay junto al altar, pon el corazón y úsala",
+  "da": "2 puntos de pasiva"
+ },
+ {
+  "objetos": [
+   [
+    "Daga sacrificial",
+    "Sacrificial Dagger"
+   ]
+  ],
+  "zona": "G3_16",
+  "mapa": [
+   "Sacrificio de sangre",
+   "Blood Sacrifice"
+  ],
+  "haz": "Úsala en el altar con un corazón sacrificial, que sueltan los enemigos de Utzaal",
+  "da": "2 puntos de pasiva"
+ },
+ {
+  "objetos": [
+   [
+    "Alquiler de barco",
+    "Boat Charter"
+   ]
+  ],
+  "quien": "Makoru",
+  "zona": "G4_town",
+  "haz": "Enséñaselo para poder zarpar a las islas"
+ },
+ {
+  "objetos": [
+   [
+    "Lingotes de verisium",
+    "Verisium Ingots"
+   ]
+  ],
+  "quien": "Dannig",
+  "zona": "G4_town",
+  "haz": "Dáselos: con ellos Dannig hace las estacas para liberar a Freya"
+ },
+ {
+  "objetos": [
+   [
+    "Estacas de verisium",
+    "Verisium Spikes"
+   ]
+  ],
+  "zona": "G4_2_2",
+  "haz": "Libera a Freya con ellas y después habla con Tujen, en Marca del rey",
+  "da": "2 puntos de pasiva"
+ },
+ {
+  "objetos": [
+   [
+    "Aleta de tiburón",
+    "Shark Fin"
+   ]
+  ],
+  "quien": "Kaimana",
+  "zona": "G4_11_1a",
+  "haz": "Dásela. Si en Ngakanu ya hay guerra, termina el acto: después está en Marca del rey",
+  "da": "una mejora permanente{karui}"
+ },
+ {
+  "objetos": [
+   [
+    "Perla melodiosa",
+    "Humming Pearl"
+   ]
+  ],
+  "quien": "Rog",
+  "zona": "G4_town",
+  "haz": "Cámbiasela",
+  "da": "un amuleto raro"
+ },
+ {
+  "objetos": [
+   [
+    "Trozo de mapa rasgado",
+    "Torn Map Piece"
+   ],
+   [
+    "Trozo de mapa desgarrado",
+    "Ripped Map Piece"
+   ],
+   [
+    "Trozo de mapa deshilachado",
+    "Frayed Map Piece"
+   ],
+   [
+    "Trozo de mapa irregular",
+    "Ragged Map Piece"
+   ]
+  ],
+  "quien": "Dannig",
+  "zona": "G4_town",
+  "haz": "Son 4: Isla del clan, Bahía de las anclas, Isla Whakapanu e Isla de los alcaudones. Con los 4, habla con Makoru para ir a Punta del botín"
+ },
+ {
+  "objetos": [
+   [
+    "Runa en blanco mayor",
+    "Blank Greater Rune"
+   ]
+  ],
+  "quien": "Dannig",
+  "zona": "G4_town",
+  "haz": "Dásela y elige cuál quieres",
+  "da": "una runa mayor a tu elección"
+ },
+ {
+  "objetos": [
+   [
+    "Tatuaje en blanco de Tawhoa",
+    "Blank Tattoo of Tawhoa"
+   ],
+   [
+    "Tatuaje en blanco de Tasalio",
+    "Blank Tattoo of Tasalio"
+   ],
+   [
+    "Tatuaje en blanco de Ngamahu",
+    "Blank Tattoo of Ngamahu"
+   ]
+  ],
+  "zona": "G4_4_2",
+  "haz": "Dáselo al Tótem de Hinekora que hay ahí mismo y elige",
+  "da": "un tatuaje permanente{tatuaje}"
+ },
+ {
+  "objetos": [
+   [
+    "Moneda de plata",
+    "Silver Coin"
+   ]
+  ],
+  "quien": "Navali",
+  "zona": "G4_4_3",
+  "haz": "Entra al portal del final de Salones de los muertos y dásela",
+  "da": "2 puntos de pasiva"
+ },
+ {
+  "objetos": [
+   [
+    "Llave de la capilla",
+    "Chapel Key"
+   ]
+  ],
+  "zona": "G4_5_1",
+  "mapa": [
+   "La capilla",
+   "The Chapel"
+  ],
+  "haz": "Abre la capilla y ve hasta la Diosa de la justicia",
+  "da": "una mejora permanente de tus frascos{frasco}"
+ },
+ {
+  "objetos": [
+   [
+    "Llave de marinero",
+    "Seafarer's Key"
+   ]
+  ],
+  "zona": "G5_1",
+  "mapa": [
+   "La bella Marylene",
+   "The Fair Marylene"
+  ],
+  "haz": "Abre el cofre que hay en el barco"
+ },
+ {
+  "objetos": [
+   [
+    "Veronica",
+    "Veronica"
+   ]
+  ],
+  "quien": "Cedrus",
+  "zona": "G5_town",
+  "haz": "Devuélvesela",
+  "da": "2 puntos de pasiva"
+ },
+ {
+  "objetos": [
+   [
+    "Busto de Voll",
+    "Bust of Voll"
+   ],
+   [
+    "Busto de Maxarius",
+    "Bust of Maxarius"
+   ],
+   [
+    "Busto de Speratus",
+    "Bust of Speratus"
+   ],
+   [
+    "Busto de Gallio",
+    "Bust of Gallio"
+   ]
+  ],
+  "zona": "G5_11",
+  "mapa": [
+   "Comedor",
+   "Dining Hall"
+  ],
+  "haz": "Junta los 4, hay 2 en cada piso, y ponlos en los pedestales: así sigue la historia"
+ },
+ {
+  "objetos": [
+   [
+    "Pala",
+    "Shovel"
+   ]
+  ],
+  "haz": "Desentierra los tesoros que hay en esa misma zona"
+ },
+ {
+  "objetos": [
+   [
+    "Llave del puesto de avanzada",
+    "Outpost Key"
+   ],
+   [
+    "Llave de la sala del tesoro",
+    "Treasury Key"
+   ],
+   [
+    "Llave del cobertizo",
+    "Hutch Key"
+   ],
+   [
+    "Llave del bandido",
+    "Bandit Key"
+   ],
+   [
+    "Llave de la puerta",
+    "Gate Key"
+   ],
+   [
+    "Llave del reservorio",
+    "Reservoir Key"
+   ],
+   [
+    "Llave de la serpiente",
+    "Serpent Key"
+   ],
+   [
+    "Llave azak",
+    "Azak Key"
+   ],
+   [
+    "Llave de ritual",
+    "Ritual Key"
+   ],
+   [
+    "Llave del cultista",
+    "Cultist's Key"
+   ],
+   [
+    "Llave del clan",
+    "Kinfolk Key"
+   ],
+   [
+    "Llave karui",
+    "Karui Key"
+   ],
+   [
+    "Llave de los perdidos",
+    "Lost Men Key"
+   ],
+   [
+    "Llave de la cripta",
+    "Crypt Key"
+   ],
+   [
+    "Llave de la hacienda",
+    "Estate Key"
+   ],
+   [
+    "Llave de la torre de vigilancia",
+    "Watchtower Key"
+   ],
+   [
+    "Llave del templo",
+    "Temple Key"
+   ],
+   [
+    "Llave de la cantera",
+    "Quarry Key"
+   ]
+  ],
+  "haz": "Abre la sala del tesoro del mismo sitio donde la encontraste"
+ },
+ {
+  "objetos": [
+   [
+    "Cabeza del Lobo de invierno",
+    "Head of the Winter Wolf"
+   ]
+  ],
+  "da": "+10% de resistencia al hielo"
+ },
+ {
+  "objetos": [
+   [
+    "Esencia del ritual viviente",
+    "Candlemass' Essence"
+   ]
+  ],
+  "da": "+20 de vida"
+ },
+ {
+  "objetos": [
+   [
+    "Elixir del vagabundo",
+    "Vagrant's Brew"
+   ]
+  ],
+  "da": "+10 de vida"
+ },
+ {
+  "objetos": [
+   [
+    "Libro de especialización",
+    "Book of Specialisation"
+   ],
+   [
+    "Tomo envuelto en niebla",
+    "Mist-shrouded Tome"
+   ],
+   [
+    "Tatuaje de Hinekora",
+    "Tattoo of Hinekora"
+   ],
+   [
+    "Registro del carcelero",
+    "Warden's Ledger"
+   ]
+  ],
+  "da": "2 puntos de pasiva"
+ },
+ {
+  "objetos": [
+   [
+    "Cráneo con brotes de gemas",
+    "Gembloom Skull"
+   ],
+   [
+    "Cráneo con desechos de gemas",
+    "Gemrot Skull"
+   ]
+  ],
+  "da": "+30 de espíritu"
+ },
+ {
+  "objetos": [
+   [
+    "Corazón ardiente",
+    "Burning Heart"
+   ],
+   [
+    "El núcleo de llamas",
+    "The Flame Core"
+   ]
+  ],
+  "da": "+10% de resistencia al fuego"
+ },
+ {
+  "objetos": [
+   [
+    "Elixir de veneno de piedra",
+    "Venom Draught of Stone"
+   ]
+  ],
+  "da": "25% más de umbral de aturdimiento"
+ },
+ {
+  "objetos": [
+   [
+    "Elixir de veneno del velo",
+    "Venom Draught of the Veil"
+   ]
+  ],
+  "da": "30% más de umbral de estados alterados elementales"
+ },
+ {
+  "objetos": [
+   [
+    "Elixir de veneno de claridad",
+    "Venom Draught of Clarity"
+   ]
+  ],
+  "da": "25% más de regeneración de maná"
+ },
+ {
+  "objetos": [
+   [
+    "Poción de sulfito",
+    "Sulphite Potion"
+   ]
+  ],
+  "da": "+10% de resistencia al rayo"
+ },
+ {
+  "objetos": [
+   [
+    "Tatuaje de destreza de Tawhoa",
+    "Dexterity Tattoo of Tawhoa"
+   ]
+  ],
+  "da": "+5 de destreza"
+ },
+ {
+  "objetos": [
+   [
+    "Tatuaje de inteligencia de Tasalio",
+    "Intelligence Tattoo of Tasalio"
+   ]
+  ],
+  "da": "+5 de inteligencia"
+ },
+ {
+  "objetos": [
+   [
+    "Tatuaje de fuerza de Ngamahu",
+    "Strength Tattoo of Ngamahu"
+   ]
+  ],
+  "da": "+5 de fuerza"
+ },
+ {
+  "objetos": [
+   [
+    "Tatuaje de rayo de Tawhoa",
+    "Lightning Tattoo of Tawhoa"
+   ]
+  ],
+  "da": "+5% de resistencia al rayo"
+ },
+ {
+  "objetos": [
+   [
+    "Tatuaje de hielo de Tasalio",
+    "Cold Tattoo of Tasalio"
+   ]
+  ],
+  "da": "+5% de resistencia al hielo"
+ },
+ {
+  "objetos": [
+   [
+    "Tatuaje de fuego de Ngamahu",
+    "Fire Tattoo of Ngamahu"
+   ]
+  ],
+  "da": "+5% de resistencia al fuego"
+ },
+ {
+  "objetos": [
+   [
+    "Lección de Kaom",
+    "Kaom's Lesson"
+   ]
+  ],
+  "da": "30% más de armadura, evasión y escudo de energía"
+ },
+ {
+  "objetos": [
+   [
+    "Lección de Rakiata",
+    "Rakiata's Lesson"
+   ]
+  ],
+  "da": "armadura también contra los elementos, desvío y recarga más rápida del escudo de energía"
+ },
+ {
+  "objetos": [
+   [
+    "Vial misterioso",
+    "Mysterious Vial"
+   ],
+   [
+    "El regalo del Fundido",
+    "Molten One's Gift"
+   ]
+  ],
+  "da": "5% más de vida"
+ },
+ {
+  "objetos": [
+   [
+    "Cráneo con costra de gemas",
+    "Gemcrust Skull"
+   ]
+  ],
+  "da": "+40 de espíritu"
+ },
+ {
+  "objetos": [
+   [
+    "Doctrina del crepúsculo",
+    "Twilight Doctrine"
+   ]
+  ],
+  "da": "experiencia"
+ },
+ {
+  "objetos": [
+   [
+    "Bendición de Olroth",
+    "Olroth's Boon"
+   ]
+  ],
+  "da": "1 punto de pasiva"
+ },
+ {
+  "objetos": [
+   [
+    "Bendición de Vorana",
+    "Vorana's Boon"
+   ]
+  ],
+  "da": "+5% a todas las resistencias elementales"
+ },
+ {
+  "objetos": [
+   [
+    "Bendición de Uhtred",
+    "Uhtred's Boon"
+   ]
+  ],
+  "da": "+10 de espíritu"
+ },
+ {
+  "objetos": [
+   [
+    "Bendición de Medved",
+    "Medved's Boon"
+   ]
+  ],
+  "da": "5% más de vida y maná"
+ }
+]

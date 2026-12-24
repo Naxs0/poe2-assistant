@@ -55,6 +55,8 @@ function Jugar($modo) {
         [IO.File]::WriteAllText("$t\juego\objeto.txt", $objetos[$o])
         Avisa "${modo}: copias en el juego $o" { [Windows.Forms.SendKeys]::SendWait('^c') } 'Worth|worth|Identify|Not for|calculate|Keep|connected'
     }
+    [IO.File]::WriteAllText("$t\juego\objeto.txt", "Item Class: Quest Items`r`nRarity: Quest`r`nSacrificial Heart`r`n--------`r`nStill beating`r`n")
+    Avisa "${modo}: copias en el juego un objeto de mision y dice a donde va" { [Windows.Forms.SendKeys]::SendWait('^c') } 'Sacrificial Heart\. .*Aggorat.*2 passive points'
     Foto "$modo-objeto"
     $otro = Start-Process "$t\juego\otro.exe" 'Otro' -PassThru; $null = $otro.WaitForInputIdle(5000); Start-Sleep 1; Delante $otro
     $n = (Avisos).Count; $bien = (QuienVa) -eq $otro.Id; $dato = ''

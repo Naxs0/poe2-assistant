@@ -108,6 +108,8 @@ struct State {
     /// An item you looked at while the account could not be read.
     review: Option<(Arc<Item>, Card)>,
     strangers: HashSet<String>,
+    /// Zones where you were already reminded of the reward you left behind, for each character.
+    revisited: HashSet<(Option<String>, String)>,
     /// Which part of your gems comes next, and since when.
     page: (u8, f64),
     /// Highest tier of supports that the cutting window showed, and when.
@@ -750,7 +752,10 @@ impl App {
     }
 
     fn item(self: &Arc<Self>, text: &str) -> Outcome {
-        let o = Arc::new(items::read(text, &self.dictionary));
+        let (o, d) = (Arc::new(items::read(text, &self.dictionary)), self.log.sheet());
+        if let Some(c) = advice::of_quest(&o, d.zone.as_deref().unwrap_or(""), &d.visited) {
+            return Ok(Some(c.kind("objetos")));
+        }
         let mut c = self.judge(&o)?;
         if let Some(c) = c.as_mut().filter(|_| o.base.is_some()) {
             let (left, read, unlinked) = {
@@ -915,8 +920,24 @@ impl App {
         if matches!(self.read_account(true)?, Reading::Failed(_)) || self.never_read().is_some() {
             return Ok(None); // without fresh data nothing is claimed
         }
-        let l: Vec<_> = advice::missing_rewards(&self.log.sheet(), &self.character()).into_iter().filter(|x| x.1).collect();
-        Ok((!l.is_empty()).then(|| advice::of_rewards(&l, advice::rewards_title(l.len() as i64)).kind("premios")))
+        let d = self.log.sheet();
+        let l: Vec<_> = advice::missing_rewards(&d, &self.character()).into_iter().filter(|x| x.1).collect();
+        Ok((!l.is_empty()).then(|| advice::of_rewards(&l, d.zone.as_deref().unwrap_or("")).kind("premios")))
+    }
+
+    /// You came back to a zone you had already left behind: if its reward is missing, it is shown once.
+    fn back_to(self: &Arc<Self>, zone: &str) -> Outcome {
+        let d = self.log.sheet();
+        let key = (d.name.clone(), zone.to_string());
+        let lacks = || advice::lacks_reward(zone, &d, &self.character()) == Some(true);
+        if lock(&self.state).revisited.contains(&key) || self.never_read().is_some() || !advice::passed(zone, &d.visited) || !lacks() {
+            return Ok(None);
+        }
+        if matches!(self.read_account(true)?, Reading::Failed(_)) || !lacks() {
+            return Ok(None); // without fresh data nothing is claimed
+        }
+        lock(&self.state).revisited.insert(key);
+        Ok(advice::of_zone(zone, &d.visited, Some(true), false).map(|c| c.kind("premios")))
     }
 
     /// It looks like you play with another character: if it is yours, now I follow that one, with its guide.
@@ -975,7 +996,7 @@ impl App {
             lines.push(line(T!("No pude leerlo de tu cuenta todavía: lo intento en el pueblo"), Some(false)));
         } else {
             let l = advice::missing_rewards(&d, &e);
-            lines.extend(l.iter().filter(|x| x.1).take(2).map(|(k, _)| line(T!("Te falta: {}", advice::reward(k)), None)));
+            lines.extend(l.iter().filter(|x| x.1).take(2).map(|(k, _)| line(T!("Te falta en {}", advice::reward(k, d.zone.as_deref().unwrap_or(""))), None)));
         }
         let voice = if guide.is_some() { T!("Cambiaste de personaje. Ahora sigo a {}, con su guía.", name) } else { T!("Cambiaste de personaje. Ahora sigo a {}.", name) };
         Ok(Some(Card::new(T!("Cambiaste de personaje"), INFO, lines).say(voice).kind("inicio")))
@@ -1179,7 +1200,7 @@ impl App {
             let (now_free, now_zone, new) = {
                 let log = self.log.get();
                 let d = log.d();
-                (d.free, if d.zone != zone { Some(d.zone.clone()) } else { None }, d.new)
+                (d.free, if d.zone != zone { Some((d.zone.clone(), d.visited.clone())) } else { None }, d.new)
             };
             // unused points: every 5 minutes. If they just changed, there is already a notice of level or of a book on its way
             if now_free != free {
@@ -1188,12 +1209,14 @@ impl App {
                 reminded = t;
                 self.task(|a| a.remind());
             }
-            let Some(z) = now_zone else { continue };
+            let Some((z, visited)) = now_zone else { continue };
             zone = z.clone();
             let z = z.unwrap_or_default();
             let town = z.ends_with("_town");
             if new {
-                self.task(move |_| Ok(advice::of_zone(&z).map(|c| c.kind("zonas")))); // only the first time this character steps on it
+                self.task(move |_| Ok(advice::of_zone(&z, &visited, None, false).map(|c| c.kind("zonas")))); // only the first time this character steps on it
+            } else {
+                self.task(move |a| a.back_to(&z));
             }
             if reminded != 0.0 && t - reminded > 60.0 {
                 reminded = reminded.min(t - 301.0); // changing zones brings the reminder forward

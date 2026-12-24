@@ -16,12 +16,12 @@ A small assistant that tells you what to do next while you play Path of Exile 2,
 
 - **Passive tree.** When you get a point, it tells you where your guide wants it. Open the tree, press `Ctrl+Alt+W`, and a gold ring marks the exact spot.
 - **Gems.** It tells you which skills and supports to use, in what order, and what you're missing for each one. While you cut a gem, `Ctrl+Alt+E` marks the one to pick.
-- **Items.** Copy an item in the game with `Ctrl+C` and it compares it with what you're wearing: damage, toughness and resistances, worked out for your build. Uniques, currency and essences also get a rough price.
-- **Campaign.** In each new area it tells you what to do there, what reward it has and where to go next. It also remembers the permanent bonuses you skipped.
+- **Items.** Copy an item in the game with `Ctrl+C` and it compares it with what you're wearing: damage, toughness and resistances, worked out for your build. Uniques, currency and essences also get a rough price. If it's a quest item, it tells you where to take it, what to do with it there and what you get.
+- **Campaign.** In each new area it tells you what to do there, what that spot is called on your map, what reward it has and where to go next. It also remembers the permanent bonuses you skipped, and reminds you when you're back in that area.
 - **Loot filter.** It makes an item filter for your guide, with sounds for the things that matter.
 - **Voice.** It can say everything out loud with a natural voice, so you don't have to take your eyes off the fight.
 
-![Four notices of the assistant: where your new point goes, which gem to cut, gloves that are better than yours, and what to do in the area you just entered](docs/cards-en.png)
+![Six notices from the assistant: where your new point goes, which gem to cut, where to take a quest item, gloves that are better than yours, what to do in the area you just entered, and a reward you left behind](docs/cards-en.png)
 
 It only advises: it never plays for you.
 
@@ -38,7 +38,7 @@ It only advises: it never plays for you.
 
 | Keys | What for |
 | --- | --- |
-| `Ctrl+C` over an item | Is this item any good for me? |
+| `Ctrl+C` over an item | Is this item any good for me? If it's a quest item, where does it go? |
 | `Ctrl+Alt+Q` | What do I do now? |
 | `Ctrl+Alt+W` | Where does my point go? |
 | `Ctrl+Alt+E` | Which skills do I use? |

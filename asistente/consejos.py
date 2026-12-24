@@ -153,6 +153,7 @@ def pronunciar(texto):
             with open(os.path.join(RAIZ, "datos", "bases.json"), encoding="utf-8") as f:
                 b = json.load(f)
             n = set(d["gemas"].values()) | set(d["otros"].values()) | {x[0] for x in b["bases"].values()} | set(b["unicos"].values()) | {k.replace("_", " ") for k in ES["gemas"]}
+            n |= {par[1] for par, _ in MISION.values() if par[0] != par[1]}
             if PRECIOS:
                 n |= set(PRECIOS.d["cosas"])
             n = sorted((x for x in n if x), key=len, reverse=True)
@@ -652,7 +653,7 @@ def tecla(orden):
 
 def ayuda():
     a = atajos()
-    c = consejo(T("Atajos del asistente"), INFO, [("Ctrl+C:  " + T("¿me sirve este objeto?"), None)] + [(f"{a[o]}:  {T(q)}", None) for o, q in PREGUNTAS.items() if a.get(o)] +
+    c = consejo(T("Atajos del asistente"), INFO, [("Ctrl+C:  " + T("¿me sirve este objeto? Si es de misión, a dónde va"), None)] + [(f"{a[o]}:  {T(q)}", None) for o, q in PREGUNTAS.items() if a.get(o)] +
                 [(T("Con el árbol abierto, {} te marca el punto; al tallar, {} te marca la gema", tecla("puntos"), tecla("gemas")), True)],
                 T("Estos son los atajos."), T("Se cambian en el menú de la flecha, junto al reloj"))
     c["dura"] = 15
@@ -894,7 +895,7 @@ def como_voy(e, libres, ficha=None):
     l = premios_faltan(ficha, e) if ficha else []
     if ficha and (l or ficha["acto"] > 1):
         lineas.append((plural(len(l), "Te falta un premio permanente de la campaña", "Te faltan {} premios permanentes de la campaña") if l else T("Premios permanentes de la campaña: al día"), not l))
-        lineas += [(premio(k), None) for k, _ in l[:3]]
+        lineas += [(premio(k, ficha["zona"]), None) for k, _ in l[:3]]
     voz = [T("Lo más urgente: resistencia a {}, la tienes en {}.", T(bajas[0][1]), con_signo(bajas[0][0])) if bajas else T("Vas bien de resistencias.")]
     if libres:
         voz.append(T("Y tienes {} sin usar.", puntos(libres)))
@@ -955,6 +956,8 @@ def con_cuenta():
 
 with open(os.path.join(RAIZ, "datos", "campana.json"), encoding="utf-8") as _f:
     CAMPANA = json.load(_f)
+with open(os.path.join(RAIZ, "datos", "misiones.json"), encoding="utf-8") as _f:
+    MISION = {n.lower(): (par, g) for g in json.load(_f) for par in g["objetos"] for n in par}  # nombre del objeto -> (nombres, a donde va)
 
 
 def lugar(k):
@@ -962,18 +965,89 @@ def lugar(k):
     return CAMPANA[k]["en" if IDIOMA.ingles("language") else "nombre"]
 
 
-def de_zona(zona, primera=True):
+def acto_de(k):
+    """ "G4_3" -> 4 """
+    a = re.match(r"G(\d)", k or "")
+    return int(a[1]) if a else None
+
+
+def sitio(k, zona):
+    """La zona como se llama en tu juego y, si no es del acto en que estas, de cual es."""
+    return lugar(k) if acto_de(k) == acto_de(zona) else T("{} (acto {})", lugar(k), acto_de(k))
+
+
+def en_mapa(d, cual="mapa"):
+    """El nombre que sale en el mapa del juego al acercarte a ese sitio, o None. d: lo que dice campana.json o misiones.json."""
+    return d[cual][IDIOMA.ingles("language")] if cual in d else None
+
+
+def con_mapa(texto, m):
+    return T("{} (en el mapa: {})", texto, m) if m else texto
+
+
+def pie_mapa(m, otro):
+    return T("Los nombres del mapa salen cuando estás cerca") if m else T(otro)
+
+
+def pasada(k, visitadas):
+    """Si ya fuiste mas alla de esa zona."""
+    return any(x in visitadas for x in CAMPANA.get(k, {}).get("hacia", []))
+
+
+def paso(visitadas):
+    """La zona por donde va la historia: la ultima que pisaste sin haber ido mas alla."""
+    v = [k for k in visitadas if CAMPANA.get(k, {}).get("sigue")]
+    v = [k for k in v if acto_de(k) == max(map(acto_de, v))]
+    return next((k for k in reversed(v) if not pasada(k, visitadas)), v[-1] if v else None)
+
+
+def despues(k, visitadas):
+    """A donde ir al terminar esa zona. Cuando el orden es libre (las islas, las reliquias), lo que aun no pisas."""
+    texto, cadenas = CAMPANA[k].get("faltan") or ("", [])
+    quedan = [lugar(z) for c in cadenas for z in [x for x in c if x not in visitadas][:1]]
+    return T(texto, enlazar(quedan, T(" o "))) if quedan else T(CAMPANA[k]["sigue"])
+
+
+def historia(p, zona, visitadas):
+    return T("La historia va en {}. Si ya terminaste ahí, ve a {}", sitio(p, zona), despues(p, visitadas))
+
+
+def texto_premio(k):
+    return GUIA.eleccion(T(CAMPANA[k].get("falta") or CAMPANA[k]["extra"]))
+
+
+def de_zona(zona, visitadas, falta=None, dilo=False):
+    """Que hacer en una zona. falta: si ya la dejaste atras, True si te falta su premio y False si ya lo tienes.
+    dilo: lo preguntaste, asi que la voz tambien dice por donde va la historia si ya no es aqui."""
     z = CAMPANA.get(zona) or {}
     if "haz" not in z:
         return None
-    lineas = [(T(z["haz"]), None)]
-    extra = GUIA.eleccion(T(z["extra"])) if z["extra"] else None
-    if extra:
-        lineas.append((T("Premio: {}", extra), True))
-    if z["sigue"]:
-        lineas.append((T("Después: {}", T(z["sigue"])), None))
-    voz = f"{lugar(zona)}. {T(z['haz'])}." + (" " + T("Ojo con el premio: {}.", extra) if extra else "")
-    return consejo(lugar(zona), INFO, lineas, voz if primera else "", T("Guía de campaña"))
+    m, mp, lineas, voz = en_mapa(z), en_mapa(z, "mapa_extra"), [], lugar(zona) + "."
+    if falta is None:
+        lineas.append((con_mapa(T(z["haz"]), m), None))
+        voz += f" {T(z['haz'])}."
+        if z["extra"]:
+            extra = GUIA.eleccion(T(z["extra"]))
+            lineas.append((con_mapa(T("Premio: {}", extra), mp if mp != m else None), True))
+            voz += " " + T("Ojo con el premio: {}.", extra)
+    elif falta:
+        t, m = T("Te falta aquí: {}", texto_premio(zona)), None
+        lineas.append((con_mapa(t, mp), False))
+        voz += f" {t}."
+    else:
+        t, m, mp = T("Ya tienes el premio de aquí"), None, None
+        lineas.append((t, True))
+        voz += f" {t}."
+    if mp:
+        voz += " " + T("En el mapa se llama {}.", mp)
+    p = paso(visitadas)
+    if z["sigue"] and (not pasada(zona, visitadas) or p in z["hacia"]):
+        lineas.append((T("Después: {}", despues(zona, visitadas)), None))
+    elif p:
+        lineas.append((historia(p, zona, visitadas), None))
+        if dilo:
+            voz += f" {historia(p, zona, visitadas)}."
+    return consejo(lugar(zona), INFO if falta is None else DUDA if falta else BIEN, lineas, voz, pie_mapa(m or mp, "Guía de campaña"))
 
 
 def misma(zona):
@@ -1016,37 +1090,105 @@ def premios_faltan(f, e):
     return sorted(r, key=lambda x: not x[1])
 
 
-def premio(k):
-    return f"{GUIA.eleccion(T(CAMPANA[k]['extra']))} ({lugar(k)})"
+def falta_en(zona, f, e):
+    """Si te falta el premio permanente de esa zona, o None si no tiene o no se puede saber."""
+    k = misma(zona)
+    z = CAMPANA.get(k, {})
+    if "nodos" not in z and "puntos" not in z:
+        return None
+    if any(k == x for x, _ in premios_faltan(dict(f, zona=None), e)):
+        return True
+    return None if "puntos" in z and "G1_1" not in f["visitadas"] else False
+
+
+def premio(k, zona):
+    """Donde es, visto desde la zona en que estas, y que hacer ahi para tenerlo."""
+    return f"{sitio(k, zona)}: {texto_premio(k)}"
 
 
 def titulo_premios(n):
     return plural(n, "Te falta un premio de antes", "Te faltan {} premios de antes")
 
 
-def de_premios(l, titulo):
-    """Tarjeta con los premios que faltan. l: lo que da premios_faltan."""
-    return consejo(titulo, DUDA, [(premio(k), None) for k, _ in l[:5]] + ([(T("Y {} más", len(l) - 5), None)] if len(l) > 5 else []), titulo + ".", T("Son para siempre: vale la pena volver por ellos"))
+def dicho_premios(l):
+    """Para la voz: cuantos faltan y, si son pocos, donde."""
+    t = titulo_premios(len(l))
+    return T("{}, en {}.", t, enlazar([lugar(k) for k, _ in l])) if len(l) <= 3 else t + "."
+
+
+def de_premios(l, zona):
+    """Tarjeta con los premios que faltan. l: lo que da premios_faltan; zona: donde estas."""
+    return consejo(titulo_premios(len(l)), DUDA, [(premio(k, zona), None) for k, _ in l[:3]] + ([(T("Y {} más", len(l) - 3), None)] if len(l) > 3 else []), dicho_premios(l),
+                   T("Son para siempre: vale la pena volver por ellos"))
+
+
+def sin_pisar(p, visitadas):
+    """Zonas con premio, del mismo acto que p, a las que ya puedes entrar y por las que la historia no pasa."""
+    camino, l = {x for z in CAMPANA.values() for x in z.get("hacia", [])}, []
+    for k, z in CAMPANA.items():
+        if acto_de(k) == acto_de(p) and z.get("extra") and k not in camino and k not in visitadas and z.get("tras", z["desde"]) in visitadas:
+            como = T(z["como"]) if "como" in z else "" if z["desde"].endswith("_town") else T("desde {}", lugar(z["desde"]))
+            l.append(lugar(k) + (f" ({como})" if como else ""))
+    return l[:3]
 
 
 def que_hago(zona, visitadas, e, nombres, ficha=None):
-    """Respuesta a "y ahora que": la zona actual, o hacia donde seguir si estas en un pueblo."""
-    donde = [v for v in visitadas if "haz" in CAMPANA.get(v, {})]
-    if "haz" in CAMPANA.get(zona, {}):
-        c = de_zona(zona)
-    elif donde:
-        u = CAMPANA[donde[-1]]
-        n = lugar(donde[-1])
-        c = consejo(T("Sigue por aquí"), INFO, [(T("Lo último nuevo fue {}", n), None), (T(u["haz"]), None), (T("Después: {}", T(u["sigue"])), None)] if u["sigue"] else [(n, None)],
-                    T("Lo último que abriste fue {}. Si ya terminaste ahí, ve a {}.", n, T(u["sigue"])) if u["sigue"] else n)
-    else:
+    """Respuesta a "y ahora que": la zona actual o, si estas en un pueblo, por donde va la historia."""
+    p, l, falta = paso(visitadas), premios_faltan(ficha, e) if ficha else [], None
+    volviste = bool(p) and (acto_de(zona) or 9) < acto_de(p)  # a un acto que ya terminaste
+    if "haz" in CAMPANA.get(zona, {}) and (zona == p or not zona.endswith("_town")):
+        falta = falta_en(zona, ficha, e) if ficha and pasada(zona, visitadas) else None
+        c = de_zona(zona, visitadas, falta, not falta)
+    elif not p:
         return None
-    acto = re.match(r"G(\d)", donde[-1])[0] if donde else ""
-    falta = [lugar(k) for k, z in CAMPANA.items() if k.startswith(acto + "_") and z.get("extra") and k not in visitadas and not re.search(r"[as]$", k)]
-    if falta:
-        c["lineas"].append((T("Con premio y sin pisar: {}", ", ".join(falta[:3])), None))
-    l = premios_faltan(ficha, e) if ficha else []
+    elif volviste and l:  # seguramente volviste por ellos: primero los de este acto
+        c = de_premios(sorted(l, key=lambda x: acto_de(x[0]) != acto_de(zona)), zona)
+        c["lineas"].append((historia(p, zona, visitadas), None))
+        c["voz"] += f" {historia(p, zona, visitadas)}."
+        return c
+    else:
+        z, m = CAMPANA[p], en_mapa(CAMPANA[p])
+        c = consejo(T("Sigue por aquí"), INFO, [(T("La historia va en {}", sitio(p, zona)), None), (con_mapa(T(z["haz"]), m), None), (T("Después: {}", despues(p, visitadas)), None)],
+                    historia(p, zona, visitadas) + ".", pie_mapa(m, "Guía de campaña"))
+    otras = sin_pisar(p, visitadas) if p and not volviste else []
+    if otras:
+        c["lineas"].append((T("Con premio y sin pisar: {}", ", ".join(otras)), None))
     if l:
-        c["lineas"] += [(T("Te falta: {}", premio(k)), False) for k, _ in l[:2]] + ([(T("Y {} más", len(l) - 2), False)] if len(l) > 2 else [])
-        c["voz"] += " " + titulo_premios(len(l)) + "."
+        c["lineas"] += [(T("Te falta en {}", premio(k, zona)), False) for k, _ in l[:2]] + ([(T("Y {} más", len(l) - 2), False)] if len(l) > 2 else [])
+        if not falta:  # si te falta el de aqui, la voz solo habla de ese
+            c["voz"] += " " + dicho_premios(l)
     return c
+
+
+def de_mision(o, zona, visitadas):
+    """Un objeto de mision: a donde va, que se hace con el y que te dan. None si no es de mision."""
+    pie = "Objeto de misión"
+    par, g = MISION.get(" ".join(o["nombre"].lower().split()), (None, None))
+    if not g:
+        if o.get("cosa") or not re.search(r"misi[oó]n|quest", f"{o['clase']} {o['rareza']}", re.I):
+            return None
+        dice = o.get("detalle") or []  # no lo tengo anotado: al menos, lo que dice el propio objeto
+        usalo = any(re.search(r"clic derecho|right[- ]click", x, re.I) for x in dice)
+        t = T("Úsalo ya") if usalo else T("Es de una misión")
+        return consejo(t, BIEN if usalo else DUDA, [(x, None) for x in [o["nombre"]] + dice[:3] + ([] if usalo else [T("No tengo anotado a dónde va")])], f"{o['nombre']}. {t}.", T(pie))
+    nombre, da, donde = par[IDIOMA.ingles("show_english_item_names")], GUIA.eleccion(T(g["da"])) if "da" in g else None, []
+    fin, te_da = [(T("Premio: {}", da), True)] if da else [], " " + T("Te da {}.", da) if da else ""
+    if "haz" not in g:
+        t = T("Úsalo ya")
+        return consejo(t, BIEN, [(nombre, None), (T("Clic derecho en él, en tu inventario"), None)] + fin, f"{nombre}. {t}.{te_da}", T(pie))
+    k, m, haz = g.get("zona"), en_mapa(g), T(g["haz"])
+    if "quien" in g:
+        t = T("Llévaselo a {}", g["quien"])
+        donde = [T("Está en {}", sitio(k, zona)) if k != zona else T("Está aquí, en el pueblo") if k.endswith("_town") else T("Está aquí, en esta zona")]
+    elif not k:
+        t = T("Llévalo a {}", en_mapa(g, "sitio")) if "sitio" in g else T("Se usa ahí mismo")
+    elif k == zona:
+        t = T("Se usa aquí")
+    elif k in visitadas:
+        t, donde = T("Llévalo a {}", sitio(k, zona)), [T("Ya estuviste ahí: ve por el punto de ruta")]
+    elif CAMPANA[k]["desde"] in visitadas:
+        t, donde = T("Llévalo a {}", sitio(k, zona)), [T("Se entra desde {}", lugar(CAMPANA[k]["desde"]))]
+    else:
+        t, donde = T("Guárdalo para {}", sitio(k, zona)), [T("Aún no llegas ahí: está más adelante")]
+    voz = ". ".join([nombre, t] + (donde if "quien" in g else [])) + "." + (" " + T("En el mapa se llama {}.", m) if m else "") + f" {haz}.{te_da}"
+    return consejo(t, BIEN, [(x, None) for x in [nombre] + donde + ([T("En el mapa: {}", m)] if m else []) + [haz]] + fin, voz, pie_mapa(m, pie))

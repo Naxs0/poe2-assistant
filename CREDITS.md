@@ -13,8 +13,8 @@ It would not exist without the work of these people and projects. *(No existirí
 | [poe.ninja](https://poe.ninja) | The prices. They are read once an hour for everyone, from the part of its site that is open to other programs | |
 | [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) | The dictionary of items between Spanish and English | [MIT](datos/licenses.txt) |
 | [RePoE-fork](https://github.com/repoe-fork/poe2) | The list of item types | [MIT](datos/licenses.txt) |
-| [poe2db.tw](https://poe2db.tw) | The official names of gems and passives in Spanish | |
-| The campaign guides of [Maxroll](https://maxroll.gg/poe2) and [GamerTagMythras](https://gamertagmythras.com) | What each area has and where it leads. The texts of the app are its own | |
+| [poe2db.tw](https://poe2db.tw) | The official names of gems and passives in Spanish, and those of quest items and of the spots on the map in both languages | |
+| The campaign guides of [Maxroll](https://maxroll.gg/poe2), [GamerTagMythras](https://gamertagmythras.com) and [Game8](https://game8.co/games/Path-of-Exile-2) | What each area has, where it leads and what each quest item is for. The texts of the app are its own | |
 | [serde_json](https://github.com/serde-rs/json), [regex](https://github.com/rust-lang/regex), [RustFFT](https://github.com/ejmahler/RustFFT), [miniz_oxide](https://github.com/Frommi/miniz_oxide), [windows-rs](https://github.com/microsoft/windows-rs) and the libraries they use | I'mFast mode | [MIT, Apache-2.0 and similar](imfast/licenses.txt) |
 | [NumPy](https://numpy.org), [SciPy](https://scipy.org), [Pillow](https://python-pillow.org) | Normal mode. You install them yourself | BSD-3-Clause, BSD-3-Clause and MIT-CMU |
 

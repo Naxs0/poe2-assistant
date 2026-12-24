@@ -91,7 +91,7 @@ class Diccionario:
             return n
         if n in self.del_ingles:
             return self.del_ingles[n]
-        dentro = lambda l: next((b for b in l if re.search(r"(?<!\w)" + re.escape(b) + r"(?!\w)", n)), None)
+        dentro = lambda l: next((b for b in l if b in n and re.search(r"(?<!\w)" + re.escape(b) + r"(?!\w)", n)), None)
         return dentro(self.por_largo) or self.del_ingles.get(dentro(self.en_por_largo))
 
 
