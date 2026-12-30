@@ -4,9 +4,13 @@
 
 A small assistant that tells you what to do next while you play Path of Exile 2, following the build guide you like. It works with any class and any build, in English and in Spanish.
 
-![The passive tree of the game with a gold ring around Nimble Hands, the next point of the guide, and a notice that says: You got one point](docs/tree-en.jpg)
+## ⬇ [Download PoE2-Assistant.zip](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip)
 
-**[Download the latest version](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip)** · Windows 10 or 11 (64-bit) · Free and complete · [Buy me a coffee](https://ko-fi.com/naxs0)
+Windows 10 or 11 (64-bit) · Free and complete · [Buy me a coffee](https://ko-fi.com/naxs0)
+
+Don't use the green **Code** button: it only downloads the source code, without the program (`PoE2 Assistant.exe`).
+
+![The passive tree of the game with a gold ring around Nimble Hands, the next point of the guide, and a notice that says: You got one point](docs/tree-en.jpg)
 
 [![The whole passive tree, three gold lights and the question: Where do they go? Press to watch the video](docs/video-en.jpg)](https://naxs0.github.io/poe2-assistant/)
 

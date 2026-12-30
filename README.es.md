@@ -4,9 +4,13 @@
 
 Un asistente pequeño que te dice qué hacer mientras juegas Path of Exile 2, siguiendo la guía que a ti te guste. Sirve para cualquier clase y cualquier build, en español y en inglés.
 
-![El árbol de pasivas del juego con un aro dorado alrededor de Manos ágiles, el punto que sigue en la guía, y un aviso que dice: Ganaste un punto](docs/tree-es.jpg)
+## ⬇ [Descargar PoE2-Assistant.zip](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip)
 
-**[Descargar la última versión](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip)** · Windows 10 u 11 (64 bits) · Gratis y completa · [Invítame un café](https://ko-fi.com/naxs0)
+Windows 10 u 11 (64 bits) · Gratis y completa · [Invítame un café](https://ko-fi.com/naxs0)
+
+No uses el botón verde **Code**: ese baja solo el código, sin el programa (`PoE2 Assistant.exe`).
+
+![El árbol de pasivas del juego con un aro dorado alrededor de Manos ágiles, el punto que sigue en la guía, y un aviso que dice: Ganaste un punto](docs/tree-es.jpg)
 
 [![El árbol de pasivas entero, tres luces doradas y la pregunta: ¿Dónde los pongo? Tócala para ver el video](docs/video-es.jpg)](https://naxs0.github.io/poe2-assistant/es/)
 
