@@ -672,6 +672,18 @@ def enlazar(l, y=None):
     return ", ".join(l[:-1]) + y + l[-1] if len(l) > 1 else "".join(l)
 
 
+def con_arma(pide):
+    """Las armas que pide una habilidad ("One Hand Mace, Two Hand Mace"), como se dicen. "" si le sirve casi cualquiera."""
+    l = [ARMAS.get("Warstaff" if a == "Quarterstaff" else a) for a in (pide or "").split(", ")]
+    return enlazar([T(a[1]) for a in l], T(" o ")) if all(l) else ""
+
+
+def para_subir(d):
+    """De donde salen las gemas mientras subes de nivel, si no son las de tu build: que nadie se confunda al ver otras."""
+    s = d.get("subiendo")
+    return [(T("Son para subir de nivel, de «{}». Desde el {}, las de tu build", s["nombre"], s["hasta"]), None)] if s else []
+
+
 def por_que_no(x, d, voz=0):
     """Lo que impide usar esa habilidad ahora, o None si ya puedes ponerla. voz: la frase entera, con {} donde va la habilidad (1) o donde van varias (2)."""
     if x.get("dada") == "ascendencia":
@@ -689,7 +701,10 @@ def por_que_no(x, d, voz=0):
             return T("Para {} te falta {}", "{}", enlazar([T(ATRIBUTO[k]) for k in ATRIBUTO if k in at]))
         return enlazar([T("falta {} ({}, tienes {})", T(ATRIBUTO[k]), at[k], f"{d['atributos'][k]:.0f}") for k in ATRIBUTO if k in at])
     if x.get("arma"):
-        return T("{} no funcionan con tu arma", "{}") if voz > 1 else T("{} no funciona con tu arma", "{}") if voz else T("no funciona con tu arma")
+        if voz:
+            return T("{} no funcionan con tu arma", "{}") if voz > 1 else T("{} no funciona con tu arma", "{}")
+        con = con_arma(x.get("con"))
+        return T("no funciona con tu arma, pide {}", con) if con else T("no funciona con tu arma")
     if x.get("sinEspiritu"):
         return T("Para {} te falta {}", "{}", T("espíritu")) if voz else T("falta espíritu (usa {}, te quedan {})", x["espiritu"], f"{x['quedan']:.0f}")
     return None
@@ -732,6 +747,7 @@ def mis_habilidades(d, pie=""):
         lineas.append((T("Guarda para después: {}", ", ".join(T("{} (nivel {})", gema(x["nombre"]), x["luego"]) for x in guarda)), None))
     if d.get("luego"):
         lineas.append((T("Desde nivel {}: {}", d["luego"]["desde"], ", ".join(gema(x) for x in d["luego"]["nuevas"][:5])), None))
+    lineas += para_subir(d)
     if not d["guia"]:
         return consejo(T("Esta guía no trae habilidades"), INFO, [(T("Prueba con otra guía en Mi guía y filtro."), None)])
     c = consejo(T("1 de 3: tus habilidades a nivel {}", d["nivel"]), INFO, lineas, " ".join(voz), pie or T("{} otra vez: nivel de tus gemas", atajos().get("gemas") or T("Pídelo")))

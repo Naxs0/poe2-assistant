@@ -515,6 +515,7 @@ pub fn what_to_cut(v: &Seen, d: &Json, cat: &Catalog, remembered: i64) -> (Vec<M
         }
     }
     c.foot = T!("La marca dorada te muestra cuál");
+    c.lines.extend(advice::to_level_up(d));
     let marks: Vec<Mark> = wants
         .iter()
         .filter_map(|n| Some((n, v.gem(n).filter(|g| g.active)?)))

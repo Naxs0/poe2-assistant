@@ -525,6 +525,7 @@ def que_tallar(v, d, cat, recordado=0):
             lineas = [T("Nueva: {}", ambos(x["nombre"])) for x in nuevas] + [T("Sube: {}, de {} a {}", ambos(x["nombre"]), x["nivel"], min(x["sube"], v["gemas"].get(x["nombre"], {}).get("nivel") or bruto)) for x in sube]
             otras = [en_panel(n) for n in quiere[1:3]]  # la voz las nombra todas, no solo la primera
             c = consejo(que, BIEN, [(f"{i}. {t}", True) for i, t in enumerate(lineas[:5], 1)], que + "." + (" " + T("También: {}.", consejos.enlazar(otras)) if otras else ""), final)
+    c["lineas"] += consejos.para_subir(d)
     vistas = [n for n in quiere if v["gemas"].get(n, {}).get("activa")]
     if vistas:
         g = v["gemas"]

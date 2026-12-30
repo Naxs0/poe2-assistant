@@ -172,11 +172,27 @@ def xml_de_codigo(codigo):
 def de_pob(xml, nombre, ident):
     if "<PathOfBuilding2" not in xml[:400]:
         raise Fallo(T("Ese código es de Path of Exile 1. Necesito uno de Path of Exile 2."))
+    return _con_motor("leer_pob", nombre, ident, xml=xml)
+
+
+def de_build(texto, nombre=None):
+    """Un archivo .build: el del planificador de builds del juego, que tambien se baja de paginas como Mobalytics."""
+    try:
+        d = json.loads(texto)
+    except ValueError:
+        d = None
+    if not isinstance(d, dict) or not isinstance(d.get("passives"), list):
+        raise Fallo(T("Ese archivo no es una build del juego."))
+    nombre = re.sub(r"\s+", " ", re.sub(r"^Imported - ", "", nombre or str(d.get("name") or ""))).strip()[:70].strip()
+    return _con_motor("leer_build", nombre, f"build-{zlib.crc32(texto.encode()):08x}", build=d)
+
+
+def _con_motor(orden, nombre, ident, **datos):
     import nucleo
     avance(T("Calculando con Path of Building"))
     m = nucleo.Motor()
     try:
-        r = m.pedir("leer_pob", xml=xml)
+        r = m.pedir(orden, **datos)
     finally:
         if m.proc:
             m.proc.kill()
@@ -213,6 +229,16 @@ def cargar(entrada):
     e = entrada.strip()
     if not e:
         raise Fallo(T("Pega un enlace o un código."))
+    ruta = e.strip('"')
+    if ruta.lower().endswith(".build") and not e.startswith("http"):
+        try:
+            with open(ruta, encoding="utf-8-sig", newline="") as f:
+                e = f.read().strip()
+        except (OSError, UnicodeDecodeError):
+            raise Fallo(T("No pude abrir ese archivo.")) from None
+        return de_build(e, os.path.splitext(os.path.basename(ruta))[0])
+    if e.startswith("{"):
+        return de_build(e)
     if not re.match(r"https?://", e) and re.match(r"(?:www\.)?[\w-]+(?:\.[\w-]+)+/", e):
         e = "https://" + e
     if not e.startswith("http"):
@@ -247,14 +273,14 @@ def cargar(entrada):
 
 
 # ---------------------------------------------------------------- Perfil, nombres y guardado
-def completar(g, guardar=True):
+def completar(g, guardar=True, motor=None):
     """Calcula que usa la build y trae los nombres oficiales en espanol que falten."""
     import nucleo
-    m = nucleo.Motor()
+    m = motor or nucleo.Motor()
     try:
         info = m.pedir("info_guia", guia=g)
     finally:
-        if m.proc:
+        if m.proc and not motor:
             m.proc.kill()
     if info.get("error"):
         raise Fallo(info["error"])
@@ -289,6 +315,9 @@ LISTA_MAXROLL = "https://maxroll.gg/poe2/build-guides"
 CAMPANA = re.compile(r"camp|level|early|act\b|acts|\bact \d", re.I)
 
 
+BUSQUEDA = 2  # como se busca con que completarla: si mejora, las que quedaron sin completar se buscan otra vez
+
+
 def incompleta(g):
     """Solo trae la build terminada (lo tipico de un codigo de Path of Building): no dice como subir de nivel."""
     et = g.get("etapas") or []
@@ -298,41 +327,44 @@ def incompleta(g):
     return not campana and sum(len(e.get("habilidades") or []) for e in et) <= 2
 
 
-def _corto(n):
-    return re.sub(r"[^a-z0-9]+", "-", (n or "").lower()).strip("-")
-
-
 def buscar_complemento(g):
-    """Busca en Maxroll una guia de la MISMA build (misma ascendencia, y hace dano con lo mismo) que si traiga la campana.
-    -> guia leida o None. Nunca cambia la build: solo se usa para subir de nivel."""
+    """Busca en Maxroll con que subir de nivel hasta una build que solo trae el final: otra guia de la MISMA build (misma ascendencia, y hace dano con lo mismo)
+    o, si no hay, la campana de su clase que haga dano de forma mas parecida. -> (guia leida, si es la misma build, el arma que usa) o None. Nunca cambia la build."""
+    import nucleo
     avance(T("Buscando una guía que complete la tuya"))
-    pagina = bajar(LISTA_MAXROLL)
-    asc, clase = _corto(g.get("ascendencia")), _corto(g.get("clase"))
-    skills = [_corto(n) for n in g.get("principales") or []]
-    nota = []
-    for s in sorted(set(re.findall(r"/poe2/build-guides/([\w-]+)", pagina))):
-        p = (5 if asc and asc in s else 0) + (1 if clase and clase in s else 0) + sum(3 for k in skills if k and k in s) + (1 if "leveling" in s else 0)
-        if p >= 4:
-            nota.append((p, s))
-    if "dano" not in g:  # guardada por una version anterior
-        completar(g, guardar=False)
-    mejor = None
-    for _, s in sorted(nota, reverse=True)[:4]:
-        try:
-            h = cargar(f"https://maxroll.gg/poe2/build-guides/{s}")
-            completar(h, guardar=False)
-        except Fallo:
-            continue
-        if h.get("ascendencia") != g.get("ascendencia") or not any(CAMPANA.search(e["nombre"]) for e in h["etapas"]):
-            continue  # tiene que ser la misma build
-        comunes = len(set(g["dano"]) & set(h["dano"]))
-        if comunes and (not mejor or comunes > mejor[0]):
-            mejor = (comunes, h)
-    return mejor and mejor[1]
+    paginas = sorted(set(re.findall(r"/poe2/build-guides/([\w-]+)", bajar(LISTA_MAXROLL))))
+    m, mejor, leidas = nucleo.Motor(), None, set()
+    try:
+        if "dano" not in g:  # guardada por una version anterior
+            completar(g, guardar=False, motor=m)
+        cuales = m.pedir("candidatas", guia=g, paginas=paginas)
+        for grupo in "misma", "clase":
+            for s in cuales[grupo] or []:
+                if s in leidas:
+                    continue
+                leidas.add(s)
+                try:
+                    h = cargar(f"https://maxroll.gg/poe2/build-guides/{s}")
+                    completar(h, guardar=False, motor=m)
+                except Fallo:
+                    continue
+                if not any(CAMPANA.search(e["nombre"]) for e in h["etapas"]) or not any(e["desde"] < 60 for e in h["etapas"]):
+                    continue  # no dice como subir de nivel
+                c = m.pedir("comparar", guia=g, otra=h)
+                orden = bool(c.get("misma")), c["nota"]
+                if c["nota"] and (not mejor or orden > mejor[0]):
+                    mejor = orden, h, c.get("arma") or ""
+            if mejor and mejor[0][0]:
+                break  # la misma build: no hace falta mirar las otras de su clase
+    finally:
+        if m.proc:
+            m.proc.kill()
+    return mejor and (mejor[1], mejor[0][0], mejor[2])
 
 
-def unir(g, h):
-    """Tu guia, con la parte de subir de nivel de otra de la misma build. Desde el nivel en que esa deja la campana, manda la tuya."""
+def unir(g, h, misma=True):
+    """Tu guia, con la parte de subir de nivel de otra. Desde el nivel en que esa deja la campana, manda la tuya.
+    Si no es de la misma build, de ella se toman solo las gemas: el arbol es siempre el tuyo, y no hay que reasignar nada."""
     subir = [e for e in h["etapas"] if e["desde"] < 60]
     luego = [e["desde"] for e in h["etapas"] if e["desde"] >= 60]
     if not subir:
@@ -340,14 +372,17 @@ def unir(g, h):
     hasta = max(55, min(80, luego[0] if luego else 65))
     for e in subir:
         e["nombre"] = T("Para subir: {}", e["nombre"])
+        if not misma:
+            e["pasivos"], e["atributos"] = g["etapas"][0]["pasivos"], g["etapas"][0]["atributos"]
     g["etapas"] = subir + [dict(e, desde=max(e.get("desde") or 1, hasta)) for e in g["etapas"]]
-    g["complemento"] = {"nombre": h["nombre"], "fuente": h.get("fuente"), "hasta": hasta}
-    g["elecciones"] = g.get("elecciones") or h.get("elecciones") or {}
+    g["complemento"] = {"nombre": h["nombre"], "fuente": h.get("fuente"), "hasta": hasta, "misma": misma}
+    g["elecciones"] = g.get("elecciones") or misma and h.get("elecciones") or {}
     return g
 
 
 def complementar(ident=None):
-    """Si la guia (la activa, si no se dice) esta incompleta, la completa y la guarda. -> texto para el jugador o None."""
+    """Si la guia (la activa, si no se dice) esta incompleta, la completa y la guarda. -> None: no le faltaba o ya se busco; "": no hay con que;
+    o el nombre de la otra, hasta que nivel, si es de la misma build y el arma que usa."""
     ruta = os.path.join(GUIAS, re.sub(r"[^\w-]", "", ident) + ".json") if ident else ACTIVA
     g = leer(ruta)
     hasta = (g.get("complemento") or {}).get("hasta") or 0
@@ -357,17 +392,20 @@ def complementar(ident=None):
         g["etapas"][0]["desde"] = 1
         for k in "complemento", "complemento_buscado", "aviso":
             g.pop(k, None)
-    if not incompleta(g) or g.get("complemento_buscado"):
+    if not incompleta(g) or g.get("complemento_buscado") and g.get("busqueda") == BUSQUEDA:
         return None
-    g["complemento_buscado"] = time.strftime("%Y-%m-%d")
-    h = buscar_complemento(g)
-    if h:
-        unir(g, h)
-        g["aviso"] = (g.get("aviso", "") + " " if g.get("aviso") else "") + T("Le agregué la campaña de «{}» (Maxroll, misma build) hasta nivel {}.", h["nombre"], g["complemento"]["hasta"])
+    g["complemento_buscado"], g["busqueda"] = time.strftime("%Y-%m-%d"), BUSQUEDA
+    r = buscar_complemento(g)
+    if r:
+        h, misma, arma = r
+        unir(g, h, misma)
+        que = T("Le agregué la campaña de «{}» (Maxroll, misma build) hasta nivel {}.", h["nombre"], g["complemento"]["hasta"]) if misma else \
+            T("Le agregué gemas para subir hasta el nivel {}, de «{}» (Maxroll): es de tu misma clase. El árbol sigue siendo el de tu build.", g["complemento"]["hasta"], h["nombre"])
+        g["aviso"] = (g.get("aviso", "") + " " if g.get("aviso") else "") + que
     escribir(os.path.join(GUIAS, g["id"] + ".json"), g)
     if leer(ACTIVA).get("id") == g["id"]:
         escribir(ACTIVA, g)
-    return f"{h['nombre']}\t{g['complemento']['hasta']}" if h else ""
+    return f"{h['nombre']}\t{g['complemento']['hasta']}\t{'1' if misma else ''}\t{arma}" if r else ""
 
 
 def slug(n):
@@ -455,6 +493,7 @@ def main():
             if incompleta(g):  # solo la build final: busca como subir de nivel con ella
                 try:
                     complementar(g["id"])
+                    g = leer(os.path.join(GUIAS, g["id"] + ".json"))  # con lo que se le agrego: se cuenta ahora mismo
                 except Fallo:
                     pass
             usar(g["id"])

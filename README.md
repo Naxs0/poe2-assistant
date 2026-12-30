@@ -34,7 +34,7 @@ It only advises: it never plays for you.
 1. [Download the zip](https://github.com/Naxs0/poe2-assistant/releases/latest/download/PoE2-Assistant.zip) and extract it into a folder of its own, for example `C:\PoE2 Assistant`. Not inside *Program Files*: it has to be able to update itself.
 2. Open `PoE2 Assistant.exe`. Windows may warn you that it doesn't know the app, because it has no paid signature: choose **More info → Run anyway**. (If your Windows 11 has *Smart App Control* on, it may block it, with no way to allow just this app.)
 3. The first time, it downloads what weighs the most: Path of Building and the voice (about 160 MB in English, 110 MB in Spanish). It only happens once.
-4. **Load your guide.** Paste the link of a [Maxroll](https://maxroll.gg/poe2/build-guides) guide, or a Path of Building link or code from anywhere. The loot filter can be made in the same window; then choose it in the game's options.
+4. **Load your guide.** Paste the link of a [Maxroll](https://maxroll.gg/poe2/build-guides) guide, or a Path of Building link or code from anywhere, or open a build you downloaded (a `.build` file, like the ones from Mobalytics). The loot filter can be made in the same window; then choose it in the game's options.
 5. **Connect your account**, so it can see what you're wearing. Right-click the assistant's icon, next to the clock, and choose **Connect my account...**. Path of Building opens: in *Import/Export Build*, press *Authorize with Path of Exile*, log in on the official website and close Path of Building. The game asks for this again every 7 days.
 6. **Play.** The assistant turns on and off with the game. To have it always ready, turn on **Start with Windows** in its menu.
 
@@ -63,7 +63,8 @@ You can change them all in the icon's menu. There you also choose which notices 
 - **Two modes.** *I'mFast*, written in Rust, is the one it starts with: faster and lighter. *Normal* is the original, written in Python, and gives the same answers; it needs [Python 3](https://www.python.org/downloads/) with `pip install numpy scipy pillow`. You switch between them in the menu.
 - **It updates itself** when you open it, without asking and without bothering you. It only tells you when there is something big and new. Every update is signed, and if a version doesn't start, the previous one comes back by itself. You can turn this off in the menu.
 - **It isn't perfect.** Damage and toughness are Path of Building's estimates, and guides aren't always complete. If it says something wrong, [tell me](https://github.com/Naxs0/poe2-assistant/issues/new/choose): what it said and what it should have said.
-- **To remove it**, close it and delete its folder. If you turned on *Start with Windows*, turn it off first.
+- **Your guides and settings don't get lost.** A copy is kept in your Windows user, in `%APPDATA%\PoE2 Assistant`: if you download the assistant again into another folder, you carry on where you left off.
+- **To remove it**, close it and delete its folder and `%APPDATA%\PoE2 Assistant`. If you turned on *Start with Windows*, turn it off first.
 
 ## What it reads, and what it doesn't do
 
@@ -84,7 +85,7 @@ Grinding Gear Games isn't registering new apps at the moment, so the assistant r
 
 - The assistant never sees your password.
 - The permission is the one Path of Building always asks for: your profile, leagues, characters and trade. The assistant only uses it to read your characters.
-- It is saved only on your PC, in `pob\Settings.xml`. Don't share that file.
+- It is saved only on your PC: in `pob\Settings.xml`, which you shouldn't share, and in the copy in your Windows user, where it is encrypted.
 - Each request says that it comes from this assistant, and it respects the limits that the game's servers set.
 
 If Grinding Gear Games or the people behind Path of Building would rather it worked in another way, I'll change it.

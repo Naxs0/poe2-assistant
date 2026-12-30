@@ -618,7 +618,7 @@ class Asistente:
         return g["nombre"]
 
     def completar_guia(self):
-        """Tu guia solo trae la build final: busco (una vez) otra de la misma build que diga como subir de nivel."""
+        """Tu guia solo trae la build final: busco (una vez) otra que diga como subir de nivel hasta ella."""
         try:
             r = guias.complementar()
         except Exception as ex:  # sin internet o la pagina cambio: se sigue con lo que hay
@@ -628,9 +628,17 @@ class Asistente:
             return None
         self.callar_cambio = True  # la vigilancia de la guia la recarga sola: su aviso sobra, ya va este
         if not r:
-            return con("inicio", consejos.consejo(T("Tu guía no trae la campaña"), consejos.DUDA, [(T("No encontré otra guía de tu misma build para completarla"), None),
+            return con("inicio", consejos.consejo(T("Tu guía no trae la campaña"), consejos.DUDA, [(T("No encontré otra guía que sirva para completarla"), None),
                        (T("Te ayudo igual: gemas con tu arma y el árbol en orden"), None)], T("Tu guía no trae la campaña. Te ayudo igual con gemas y el árbol.")))
-        nombre, hasta = r.split("\t")
+        nombre, hasta, misma, arma = r.split("\t")
+        if not misma:
+            arma = consejos.con_arma(arma)
+            return con("inicio", consejos.consejo(T("Completé tu guía"), consejos.BIEN, [
+                (T("Hasta nivel {}: gemas para subir, de «{}» (Maxroll)", hasta, nombre), True),
+                *([(T("Para usarlas, lleva {}", arma), None)] if arma else []),
+                (T("Desde nivel {}: tu guía, tal cual", hasta), True),
+                (T("El árbol es siempre el de tu build: no tendrás que reasignar puntos"), True)],
+                T("Tu guía no decía cómo subir de nivel, así que la completé con gemas de otra de tu misma clase. Desde el nivel {} sigue la tuya.", hasta)))
         return con("inicio", consejos.consejo(T("Completé tu guía"), consejos.BIEN, [
             (T("Hasta nivel {}: la campaña de «{}» (Maxroll), misma build", hasta, nombre), True),
             (T("Desde nivel {}: tu guía, tal cual", hasta), True),

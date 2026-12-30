@@ -679,7 +679,7 @@ function paraEmpezar(pasos, equipadas, mias)
 	for i = 1, math.min(12, #cand) do r[i] = cand[i] end
 	return r
 end
--- El punto de ascendencia que da esa habilidad, o nil si no la da ninguno: { id, nombre }
+-- El punto de ascendencia que da esa habilidad, o nil si no la da ninguno: { id, nombre, asc }
 local daPunto
 local function puntoQueDa(habilidad)
 	if not daPunto then
@@ -687,7 +687,7 @@ local function puntoQueDa(habilidad)
 		for _, n in pairs(launch.main:LoadTree(latestTreeVersion).nodes) do
 			for _, l in ipairs(n.ascendancyName and n.sd or {}) do
 				local h = l:match("^Grants Skill: (.+)$")
-				if h then daPunto[h] = { id = n.id, nombre = n.dn } end
+				if h then daPunto[h] = { id = n.id, nombre = n.dn, asc = n.ascendancyName } end
 			end
 		end
 	end
@@ -751,7 +751,14 @@ function O.gemas(p)
 			break
 		end
 	end
+	local otra = guia.complemento -- mientras subes de nivel, las gemas son de otra guia
+	if otra and lvl < (otra.hasta or 0) then r.subiendo = { nombre = otra.nombre, hasta = otra.hasta } end
 	local pide, enPaso = {}, {}
+	for _, h in ipairs(pasos) do -- el golpe normal del arma no es una gema: hay guias que lo ponen
+		local l = {}
+		for _, ids in ipairs(h.grupos) do if not tostring(ids[1]):find("PlayerDefault") then l[#l + 1] = ids end end
+		h.grupos = l
+	end
 	for _, ids in ipairs(pasos[act].grupos) do local gd = nombreGema(ids[1]) if gd then enPaso[gd.name] = true end end
 	for _, m in ipairs(orden) do -- lo que sobra devolveria su espiritu al quitarlo
 		local l = m.gd.grantedEffect.levels[m.nivel]
@@ -759,7 +766,8 @@ function O.gemas(p)
 	end
 	for _, ids in ipairs(pasos[act].grupos) do
 		local gd = nombreGema(ids[1])
-		if gd and gd.grantedEffect and not pide[gd.name] then
+		local punto = gd and puntoQueDa(gd.name)
+		if gd and gd.grantedEffect and not pide[gd.name] and not (punto and guia.ascendencia and punto.asc ~= guia.ascendencia) then -- lo que da la ascendencia de otra guia no es para ti
 			pide[gd.name] = true
 			-- linaje: las de asistencia que no se tallan, solo caen o se compran
 			local x, m = { nombre = gd.name, faltan = {}, cambia = {}, quita = {}, linaje = {} }, mias[gd.name] or dadas[gd.name]
@@ -804,7 +812,7 @@ function O.gemas(p)
 			else
 				local l = niveles[min] or niveles[1]
 				-- las que no se tallan: de donde salen
-				x.punto = puntoQueDa(gd.name)
+				x.punto = punto
 				x.dada = (x.punto or ids[1]:find("Ascendancy")) and "ascendencia" or (gd.Tier or 1) == 0 and "objeto" or nil
 				x.pideNivel = l and l.levelRequirement > lvl and l.levelRequirement or nil
 				-- atributos que pide la gema mas baja que existe de esa habilidad
@@ -816,7 +824,7 @@ function O.gemas(p)
 				x.hasta = tope(gd, true)
 				local w = gd.grantedEffect.weaponTypes
 				if w and #armas > 0 then
-					x.arma = true
+					x.arma, x.con = true, gd.weaponRequirements
 					for _, a in ipairs(armas) do if w[a] then x.arma = nil end end
 				end
 				local esp = l and num(l.spiritReservationFlat) or 0
@@ -886,7 +894,7 @@ function O.info_guia(p)
 	end
 	-- habilidades activas que mas soportes llevan al final de la guia: son las de dano
 	local ult = g.etapas[#g.etapas].habilidades
-	local cuenta, orden, dano, viaje = {}, {}, {}, {}
+	local cuenta, orden, dano, viaje, gemas = {}, {}, {}, {}, {}
 	for k = #g.etapas, 1, -1 do
 		for _, h in ipairs(g.etapas[k].habilidades or {}) do
 			for pos, ids in ipairs(h.grupos) do
@@ -897,7 +905,9 @@ function O.info_guia(p)
 					local ataca = tipos[SkillType.Attack] or tipos[SkillType.Damage] or tipos[SkillType.Minion] or tipos[SkillType.Spell]
 					local aparte = tipos[SkillType.Persistent] and not tipos[SkillType.Minion] or tipos[SkillType.Mark] or tipos[SkillType.Buff] or tipos[SkillType.AppliesCurse]
 					cuenta[gd.name] = cuenta[gd.name] + math.max(0.5, #ids * 2 - pos * 2.5) * (ataca and 1 or 0.3) * (aparte and 0.2 or 1) * (k == #g.etapas and 2 or 1)
-					if ataca and not aparte then (tipos[SkillType.Travel] and viaje or dano)[gd.name] = true end
+					local pega = tipos[SkillType.Attack] or tipos[SkillType.Damage] or tipos[SkillType.DamageOverTime] or tipos[SkillType.DegenOnlySpellDamage] or tipos[SkillType.Minion]
+					if pega and not aparte then (tipos[SkillType.Travel] and viaje or dano)[gd.name] = true end
+					gemas[gd.name] = gd
 				end
 			end
 		end
@@ -906,8 +916,115 @@ function O.info_guia(p)
 	for i = 1, math.min(6, #orden) do r.principales[i] = orden[i] end
 	-- con que hace dano: dice si dos guias son de la misma build. Los saltos solo cuentan si no hay otra cosa
 	for _, n in ipairs(orden) do if (next(dano) and dano or viaje)[n] then r.dano[#r.dano + 1] = n end end
+	-- y como lo hace, en milesimas: { attack = 210, melee = 180... }
+	local suma, e = 0, {}
+	for _, n in ipairs(r.dano) do
+		for t in pairs(gemas[n].tags or {}) do if not NO_CUENTA[t] then e[t] = (e[t] or 0) + cuenta[n] suma = suma + cuenta[n] end end
+	end
+	r.estilo = {}
+	for t, v in pairs(e) do r.estilo[t] = math.floor(1000 * v / suma + 0.5) end
+	r.arma = r.dano[1] and gemas[r.dano[1]].weaponRequirements
 	if not r.ascendencia and g.ascendencia then r.ascendencia, r.clase = g.ascendencia, g.clase end
 	return r
+end
+-- Cuanto se parecen dos builds en como hacen dano: de 0 a 1000.
+local function parecido(a, b)
+	local n = 0
+	for t, v in pairs(a) do n = n + math.min(v, b[t] or 0) end
+	return n
+end
+-- De las guias que hay (p.paginas: "ice-shot-deadeye-build-guide"...), cuales vale la pena leer para completar esta: las que por su nombre parecen de la misma
+-- build y, por si ninguna lo es, las de la misma clase que hacen dano de forma mas parecida.
+function O.candidatas(p)
+	local g, tree = p.guia, launch.main:LoadTree(latestTreeVersion)
+	local function corto(n) return (tostring(n or ""):lower():gsub("[^a-z0-9]+", "-"):gsub("^%-+", ""):gsub("%-+$", "")) end
+	local asc, clase, estilo, deLaClase = corto(g.ascendencia), corto(g.clase), O.info_guia({ guia = g }).estilo, {}
+	deLaClase[clase] = true
+	for _, c in pairs(tree.classes) do
+		for _, a in pairs(c.name == g.clase and c.classes or {}) do
+			local primera = tostring(a.name):match("^%a+") or ""
+			if a.name ~= "None" then deLaClase[corto(a.name)] = true end
+			if #primera >= 6 then deLaClase[corto(primera)] = true end
+		end
+	end
+	local gemas = {}
+	for _, v in pairs(data.gemsByGameId) do
+		for _, gd in pairs(v) do
+			if gd.grantedEffect and not gd.grantedEffect.support and gd.name then
+				local n, e = 0, {}
+				for t in pairs(gd.tags or {}) do if not NO_CUENTA[t] then n = n + 1 end end
+				for t in pairs(gd.tags or {}) do if not NO_CUENTA[t] then e[t] = math.floor(1000 / n) end end
+				gemas["-" .. corto(gd.name) .. "-"] = math.max(gemas["-" .. corto(gd.name) .. "-"] or 0, parecido(estilo, e))
+			end
+		end
+	end
+	local misma, otras = {}, {}
+	for _, s in ipairs(p.paginas) do
+		local t, n, mia = "-" .. s .. "-", 0, false
+		if asc ~= "" and s:find(asc, 1, true) then n = 5 end
+		if clase ~= "" and s:find(clase, 1, true) then n = n + 1 end
+		if s:find("leveling", 1, true) then n = n + 1 end
+		for _, h in ipairs(g.principales or {}) do if corto(h) ~= "" and s:find(corto(h), 1, true) then n = n + 3 end end
+		if n >= 4 then misma[#misma + 1] = { s, n } end
+		for h in pairs(deLaClase) do if h ~= "" and t:find("-" .. h .. "-", 1, true) then mia = true end end
+		if mia then
+			n = s:find("leveling", 1, true) and 150 or 0
+			for k, v in pairs(gemas) do if t:find(k, 1, true) then n = math.max(n, v + (s:find("leveling", 1, true) and 150 or 0)) end end
+			otras[#otras + 1] = { s, n }
+		end
+	end
+	local function mejores(l)
+		table.sort(l, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] > b[1] end)
+		local r = {}
+		for i = 1, math.min(4, #l) do r[i] = l[i][1] end
+		return r
+	end
+	return { misma = mejores(misma), clase = mejores(otras) }
+end
+-- Si con otra guia se puede subir de nivel para llegar a esta build. -> { misma = hace dano con lo mismo, nota = cuanto se parece (0: no sirve), arma = la que usa }
+function O.comparar(p)
+	local g, h = p.guia, p.otra
+	if g.clase ~= h.clase then return { nota = 0 } end
+	local a, suyas, comunes, campana, pasos = O.info_guia({ guia = g }), {}, 0, {}, 0
+	for _, n in ipairs(O.info_guia({ guia = h }).dano) do suyas[n] = true end
+	for _, n in ipairs(a.dano) do if suyas[n] then comunes = comunes + 1 end end
+	if comunes > 0 and g.ascendencia == h.ascendencia then return { misma = true, nota = comunes } end
+	for _, e in ipairs(h.etapas) do if (e.desde or 1) < 60 then campana[#campana + 1] = e pasos = math.max(pasos, #(e.habilidades or {})) end end
+	if not campana[1] then return { nota = 0 } end
+	local b = O.info_guia({ guia = { etapas = campana, ascendencia = h.ascendencia, clase = h.clase } })
+	local n = parecido(a.estilo, b.estilo)
+	return { nota = n < 300 and 0 or n + (g.ascendencia == h.ascendencia and 50 or 0) + 10 * math.min(8, pasos), arma = b.arma }
+end
+-- Los puntos de una build en un orden que se puede seguir: desde lo que ya esta dentro (el inicio de la clase), siempre al destacado mas cercano.
+local function enCamino(meta, dentro, arbol, otro)
+	local orden = {}
+	local function vecinos(id) local n = arbol[id] or otro and otro[id] return n and n.linkedId or {} end
+	while true do
+		local cola, previo, visto, meta1 = {}, {}, {}, nil
+		for id in pairs(dentro) do cola[#cola + 1] = id visto[id] = true end
+		table.sort(cola)
+		local i, ultimo = 1, nil
+		while cola[i] and not meta1 do
+			for _, o in ipairs(vecinos(cola[i])) do
+				if meta[o] and not visto[o] then
+					visto[o] = true previo[o] = cola[i] cola[#cola + 1] = o ultimo = o
+					local n = arbol[o]
+					if esNotable(n) or n.type == "Socket" then meta1 = o break end
+				end
+			end
+			i = i + 1
+		end
+		meta1 = meta1 or ultimo
+		if not meta1 then break end
+		local tramo = {}
+		while meta1 and not dentro[meta1] do table.insert(tramo, 1, meta1) meta1 = previo[meta1] end
+		for _, id in ipairs(tramo) do dentro[id] = true orden[#orden + 1] = id end
+	end
+	local sueltos = {}
+	for id in pairs(meta) do if not dentro[id] then sueltos[#sueltos + 1] = id end end
+	table.sort(sueltos)
+	for _, id in ipairs(sueltos) do orden[#orden + 1] = id end
+	return orden
 end
 -- Codigo de Path of Building -> etapas con los puntos en un orden que se puede seguir.
 function O.leer_pob(p)
@@ -924,35 +1041,9 @@ function O.leer_pob(p)
 			end
 		end
 		if queda >= 10 then
-			-- desde el inicio de la clase, siempre al destacado mas cercano dentro de la build
-			local dentro, frente, orden = {}, {}, {}
+			local dentro = {}
 			for _, n in pairs(spec.nodes) do if n.type == "ClassStart" and n.alloc or n.type == "AscendClassStart" and n.alloc then dentro[n.id] = true end end
-			local function vecinos(id) local n = nuevo.nodes[id] or spec.nodes[id] return n and n.linkedId or {} end
-			while true do
-				local cola, previo, visto, meta1 = {}, {}, {}, nil
-				for id in pairs(dentro) do cola[#cola + 1] = id visto[id] = true end
-				table.sort(cola)
-				local i, ultimo = 1, nil
-				while cola[i] and not meta1 do
-					for _, o in ipairs(vecinos(cola[i])) do
-						if meta[o] and not visto[o] then
-							visto[o] = true previo[o] = cola[i] cola[#cola + 1] = o ultimo = o
-							local n = nuevo.nodes[o]
-							if esNotable(n) or n.type == "Socket" then meta1 = o break end
-						end
-					end
-					i = i + 1
-				end
-				meta1 = meta1 or ultimo
-				if not meta1 then break end
-				local tramo = {}
-				while meta1 and not dentro[meta1] do table.insert(tramo, 1, meta1) meta1 = previo[meta1] end
-				for _, id in ipairs(tramo) do dentro[id] = true orden[#orden + 1] = id end
-			end
-			local sueltos = {}
-			for id in pairs(meta) do if not dentro[id] then sueltos[#sueltos + 1] = id end end
-			table.sort(sueltos)
-			for _, id in ipairs(sueltos) do orden[#orden + 1] = id end
+			local orden = enCamino(meta, dentro, nuevo.nodes, spec.nodes)
 			local at = {}
 			for id, o in pairs(spec.hashOverrides) do if meta[id] and NOMBRE_AT[o.dn] then at[tostring(id)] = NOMBRE_AT[o.dn] - 1 end end
 			r.etapas[#r.etapas + 1] = { nombre = limpio(spec.title or "Build"), pasivos = orden, atributos = at }
@@ -998,6 +1089,103 @@ function O.leer_pob(p)
 	end
 	for id, o in pairs(it.items) do if o.base and o.base.type == "Jewel" then r.objetos[#r.objetos + 1] = { hueco = "Jewel", base = o.baseName, unico = o.rarity == "UNIQUE" and o.title or nil, runas = {} } end end
 	table.sort(r.objetos, function(a, b) return a.hueco .. a.base .. (a.unico or "") < b.hueco .. b.base .. (b.unico or "") end) -- la misma guia, siempre igual
+	return r
+end
+-- Un archivo .build, el del planificador del juego, que tambien se baja de paginas como Mobalytics -> lo mismo que leer_pob.
+-- Como es: https://www.pathofexile.com/developer/docs/game#buildplanner
+function O.leer_build(p)
+	local d, tree = p.build, launch.main:LoadTree(latestTreeVersion)
+	local r, porTexto = { etapas = {}, objetos = {}, perdidos = 0 }, {}
+	for id, n in pairs(tree.nodes) do if n.stringId then porTexto[n.stringId] = id end end
+	local cortes, termina = { [1] = true }, false
+	local function leer(x) -- desde y hasta que nivel sirve; sin niveles, siempre
+		if type(x) ~= "table" then x = { id = x } end
+		local l = x.level_interval
+		if type(l) ~= "table" then l = { l } end
+		local y = { id = x.id, desde = math.max(1, tonumber(l[1]) or 1), hasta = tonumber(l[2]) or 100, texto = x.additional_text, armas = x.weapon_set, sop = {} }
+		cortes[y.desde] = true
+		if y.hasta < 100 then termina = true cortes[y.hasta + 1] = true end
+		for i, s in ipairs(x.support_skills or {}) do y.sop[i] = leer(s) end
+		return y
+	end
+	local puntos, at, habilidades = {}, {}, {}
+	for _, x in ipairs(d.passives or {}) do
+		x = leer(x)
+		local n = tree.nodes[porTexto[x.id or ""] or ""]
+		if not n then r.perdidos = r.perdidos + 1
+		elseif (x.armas or 0) == 0 and n.type ~= "ClassStart" and n.type ~= "AscendClassStart" then -- los de un set de armas se ponen con otros puntos
+			x.id = n.id
+			puntos[#puntos + 1] = x
+			local antes
+			for nombre, k in pairs(n.isAttribute and x.texto and NOMBRE_AT or {}) do -- el atributo que aconseja, si lo dice
+				local i = x.texto:lower():find(nombre:lower(), 1, true)
+				if i and i < (antes or 1e9) then antes = i at[tostring(n.id)] = k - 1 end
+			end
+		end
+	end
+	if not puntos[1] then return { error = "Esa build no tiene puntos puestos en el árbol." } end
+	for _, x in ipairs(d.skills or {}) do
+		x = leer(x)
+		if nombreGema(x.id or "") then habilidades[#habilidades + 1] = x end
+	end
+	local asc, mios = tree.internalAscendNameMap[d.ascendancy or ""], {}
+	for _, x in ipairs(puntos) do
+		mios[x.id] = true
+		asc = asc or tree.ascendNameMap[tree.nodes[x.id].ascendancyName or ""] -- si no dice la ascendencia, la de sus puntos
+	end
+	local clase = asc and asc.class
+	for i = 0, 40 do -- sin ascendencia, la clase que empieza junto a ellos
+		local c = not clase and tree.classes[i]
+		for _, o in ipairs(c and (tree.nodes[c.startNodeId] or {}).linkedId or {}) do if mios[o] then clase = c end end
+	end
+	if not clase then return { error = "Esa build no tiene puntos puestos en el árbol." } end
+	r.clase, r.ascendencia = clase.name, asc and asc.ascendClass.name or clase.name
+	local niveles, ultima = {}, nil
+	for c in pairs(cortes) do if c == 1 or termina and c <= 100 then niveles[#niveles + 1] = c end end
+	table.sort(niveles)
+	for _, c in ipairs(niveles) do
+		-- si nada termina, los niveles solo dicen desde cuando se puede usar cada cosa: es la build final, en una sola etapa
+		local function vale(x) return not termina or x.desde <= c and c <= x.hasta end
+		local meta, lista, orden, grupos = {}, {}, {}, {}
+		for i, x in ipairs(puntos) do if vale(x) and not meta[x.id] then meta[x.id] = true lista[#lista + 1] = { x.id, x.desde, i } end end
+		table.sort(lista, function(a, b) if a[2] ~= b[2] then return a[2] < b[2] end return a[3] < b[3] end)
+		local function inicio() return { [clase.startNodeId] = true, [asc and asc.ascendClass.startNodeId or clase.startNodeId] = true } end
+		local dentro, saltos = inicio(), 0
+		for i, x in ipairs(lista) do
+			local toca = false
+			for _, o in ipairs(tree.nodes[x[1]].linkedId or {}) do if dentro[o] then toca = true end end
+			if not toca then saltos = saltos + 1 end
+			dentro[x[1]] = true
+			orden[i] = x[1]
+		end
+		if saltos > #orden / 20 then orden = enCamino(meta, inicio(), tree.nodes) end -- no venian en el orden de ponerlos
+		for _, h in ipairs(habilidades) do
+			if vale(h) then
+				local g = { h.id }
+				for _, y in ipairs(h.sop) do if vale(y) and nombreGema(y.id or "") then g[#g + 1] = y.id end end
+				grupos[#grupos + 1] = g
+			end
+		end
+		local firma = table.concat(orden, ",")
+		for _, g in ipairs(grupos) do firma = firma .. "|" .. table.concat(g, ",") end
+		if firma ~= ultima then
+			local nombre = termina and "Level " .. c or "Build"
+			r.etapas[#r.etapas + 1] = { nombre = nombre, pasivos = orden, atributos = at, gemas = { { nombre = nombre, grupos = grupos } } }
+			ultima = firma
+		end
+	end
+	local baseDe = {} -- de que base es cada unico
+	for _, l in pairs(data.uniques) do
+		for _, t in pairs(l) do
+			local n, b = tostring(t):match("^%s*([^\n]+)\n([^\n]+)")
+			if n and (not baseDe[n] or b < baseDe[n]) then baseDe[n] = b end
+		end
+	end
+	for _, s in ipairs(d.inventory_slots or {}) do
+		local unico = s.unique_name and s.unique_name:gsub("%s*%b()$", "") or nil
+		local base = unico and baseDe[unico] or (s.additional_text or ""):gsub("<[^>]+>{([^}]*)}", "%1"):match("^%s*([^\n]-)%s*\n") or s.additional_text
+		if base and data.itemBasesByName[base] then r.objetos[#r.objetos + 1] = { hueco = (tostring(s.inventory_id):gsub("%d+$", "")), base = base, unico = unico, runas = {} } end
+	end
 	return r
 end
 function O.acto() enemigo() recalcular() return foto() end

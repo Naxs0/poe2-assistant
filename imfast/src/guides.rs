@@ -247,8 +247,13 @@ pub fn id_of(xml: &str) -> String {
 /// Runs one order in an engine of its own.
 fn ask(order: &str, d: Json) -> Result<Json> {
     let engine = Engine::default();
-    let r = engine.ask(order, d)?;
+    let r = ask_to(&engine, order, d);
     engine.stop();
+    r
+}
+
+fn ask_to(engine: &Engine, order: &str, d: Json) -> Result<Json> {
+    let r = engine.ask(order, d)?;
     if r.yes("error") { Err(show(&r["error"])) } else { Ok(r) }
 }
 
@@ -258,6 +263,18 @@ fn from_pob(xml: &str, name: Option<String>, id: String) -> Result<Json> {
     }
     progress(T!("Calculando con Path of Building"));
     guide_of_pob(&ask("leer_pob", json!({"xml": xml}))?, name, id)
+}
+
+/// A .build file: the one of the build planner of the game, which can also be downloaded from pages like Mobalytics.
+fn from_build(text: &str, name: Option<String>) -> Result<Json> {
+    let d: Json = serde_json::from_str(text).unwrap_or_default();
+    if !d["passives"].is_array() {
+        return Err(T!("Ese archivo no es una build del juego."));
+    }
+    let name = name.filter(|n| !n.is_empty()).unwrap_or_else(|| if d.yes("name") { show(&d["name"]) } else { String::new() });
+    let name = regex!(r"\s+").replace_all(name.strip_prefix("Imported - ").unwrap_or(&name), " ").trim().chars().take(70).collect::<String>().trim().to_string();
+    progress(T!("Calculando con Path of Building"));
+    guide_of_pob(&ask("leer_build", json!({"build": d}))?, Some(name).filter(|n| !n.is_empty()), format!("build-{:08x}", crc32(text.as_bytes())))
 }
 
 /// `r`: what the engine read in the code.
@@ -344,6 +361,15 @@ pub fn load(input: &str) -> Result<Json> {
     if e.is_empty() {
         return Err(T!("Pega un enlace o un código."));
     }
+    let file = e.trim_matches('"').to_string();
+    if file.to_lowercase().ends_with(".build") && !e.starts_with("http") {
+        let text = std::fs::read(&file).ok().and_then(|b| String::from_utf8(b).ok()).ok_or_else(|| T!("No pude abrir ese archivo."))?;
+        let name = std::path::Path::new(&file).file_stem().map(|n| n.to_string_lossy().into_owned());
+        return from_build(text.trim_start_matches('\u{feff}').trim(), name);
+    }
+    if e.starts_with('{') {
+        return from_build(&e, None);
+    }
     if !regex!(r"^https?://").is_match(&e) && regex!(r"^(?:www\.)?[\w-]+(?:\.[\w-]+)+/").is_match(&e) {
         e = format!("https://{e}");
     }
@@ -387,7 +413,14 @@ fn set_of<'a>(l: impl Iterator<Item = &'a Json>) -> Json {
 }
 
 pub fn finish(g: &mut Json, save: bool) -> Result<()> {
-    let info = ask("info_guia", json!({"guia": g}))?;
+    let engine = Engine::default();
+    let r = finish_with(&engine, g, save);
+    engine.stop();
+    r
+}
+
+fn finish_with(engine: &Engine, g: &mut Json, save: bool) -> Result<()> {
+    let info = ask_to(engine, "info_guia", json!({"guia": g}))?;
     fill_in(g, &info)?;
     if !GAME.english("language") {
         translate(&texts(info.list("nombres")), "nodos", |i, n| progress(T!("Nombres en español {} de {}", i, n)))?;
@@ -443,6 +476,9 @@ fn of_campaign(t: &str) -> bool {
     regex!(r"(?i)camp|level|early|act\b|acts|\bact \d").is_match(t)
 }
 
+/// How it is looked for with what to complete it: if it gets better, the ones that were not completed are looked for again.
+const SEARCH: i64 = 2;
+
 /// It only has the finished build (typical of a Path of Building code): it does not tell how to level up.
 pub fn incomplete(g: &Json) -> bool {
     let e = g.list("etapas");
@@ -453,50 +489,63 @@ pub fn incomplete(g: &Json) -> bool {
     !campaign && e.iter().map(|e| e.list("habilidades").len()).sum::<usize>() <= 2
 }
 
-fn short(n: &str) -> String {
-    regex!(r"[^a-z0-9]+").replace_all(&n.to_lowercase(), "-").trim_matches('-').to_string()
+/// What a guide without the campaign was completed with.
+pub struct Complement {
+    pub name: String,
+    pub until: i64,
+    /// It is the same build, and not only the same class.
+    pub same: bool,
+    pub weapon: String,
 }
 
-/// Looks in Maxroll for a guide of the SAME build (same ascendancy, and it does damage with the same) that does have the campaign.
-/// It never changes the build: it is only used to level up.
-fn find_complement(g: &mut Json) -> Result<Option<Json>> {
+/// Looks in Maxroll for how to level up to a build that only has the end: another guide of the SAME build (same ascendancy, and it does damage with the same)
+/// or, if there is none, the campaign of its class that does damage in the most similar way. -> (guide, whether it is the same build, the weapon it uses)
+/// It never changes the build.
+fn find_complement(g: &mut Json) -> Result<Option<(Json, bool, String)>> {
     progress(T!("Buscando una guía que complete la tuya"));
     let page = download(MAXROLL)?;
-    let (asc, class) = (short(g.text("ascendencia")), short(g.text("clase")));
-    let main: Vec<String> = texts(g.list("principales")).iter().map(|n| short(n)).filter(|n| !n.is_empty()).collect();
-    let has = |s: &str, k: &str| !k.is_empty() && s.contains(k);
-    let found: BTreeSet<String> = regex!(r"/poe2/build-guides/([\w-]+)").captures_iter(&page).map(|m| m[1].to_string()).collect();
-    let mut order: Vec<(i64, String)> = found
-        .into_iter()
-        .map(|s| {
-            let score = 5 * has(&s, &asc) as i64 + has(&s, &class) as i64 + 3 * main.iter().filter(|k| s.contains(*k)).count() as i64 + s.contains("leveling") as i64;
-            (score, s)
-        })
-        .filter(|x| x.0 >= 4)
-        .collect();
-    order.sort_by(|a, b| b.cmp(a));
-    if g.get("dano").is_none() {
-        finish(g, false)?; // saved by an earlier version
-    }
-    let mut best: Option<(usize, Json)> = None;
-    for (_, s) in order.into_iter().take(4) {
-        let Ok(mut h) = load(&format!("{MAXROLL}/{s}")) else { continue };
-        if finish(&mut h, false).is_err() {
-            continue;
-        }
-        if h["ascendencia"] != g["ascendencia"] || !h.list("etapas").iter().any(|e| of_campaign(e.text("nombre"))) {
-            continue; // it has to be the same build
-        }
-        let common = g.list("dano").iter().filter(|n| h.list("dano").contains(n)).count();
-        if common > 0 && best.as_ref().is_none_or(|b| common > b.0) {
-            best = Some((common, h));
-        }
-    }
-    Ok(best.map(|b| b.1))
+    let pages: BTreeSet<String> = regex!(r"/poe2/build-guides/([\w-]+)").captures_iter(&page).map(|m| m[1].to_string()).collect();
+    let engine = Engine::default();
+    let r = best_complement(&engine, g, &pages);
+    engine.stop();
+    r
 }
 
-/// Your guide, with the levelling part of another one of the same build. From the level where that one leaves the campaign on, yours rules.
-pub fn join(g: &mut Json, h: &Json) {
+fn best_complement(engine: &Engine, g: &mut Json, pages: &BTreeSet<String>) -> Result<Option<(Json, bool, String)>> {
+    if g.get("dano").is_none() {
+        finish_with(engine, g, false)?; // saved by an earlier version
+    }
+    let which = ask_to(engine, "candidatas", json!({"guia": g, "paginas": pages}))?;
+    let (mut best, mut seen): (Option<((bool, i64), Json, String)>, HashSet<String>) = (None, HashSet::new());
+    for group in ["misma", "clase"] {
+        for s in texts(which.list(group)) {
+            if !seen.insert(s.clone()) {
+                continue;
+            }
+            let Ok(mut h) = load(&format!("{MAXROLL}/{s}")) else { continue };
+            if finish_with(engine, &mut h, false).is_err() {
+                continue;
+            }
+            let stages = h.list("etapas");
+            if !stages.iter().any(|e| of_campaign(e.text("nombre"))) || !stages.iter().any(|e| e.int("desde") < 60) {
+                continue; // it does not tell how to level up
+            }
+            let c = ask_to(engine, "comparar", json!({"guia": g, "otra": h}))?;
+            let order = (c.yes("misma"), c.int("nota"));
+            if order.1 != 0 && best.as_ref().is_none_or(|b| order > b.0) {
+                best = Some((order, h, c.text("arma").to_string()));
+            }
+        }
+        if best.as_ref().is_some_and(|b| b.0.0) {
+            break; // the same build: there is no need to look at the others of its class
+        }
+    }
+    Ok(best.map(|(order, h, weapon)| (h, order.0, weapon)))
+}
+
+/// Your guide, with the levelling part of another one. From the level where that one leaves the campaign on, yours rules.
+/// If it is not the same build, only its gems are taken: the tree is always yours, and there is nothing to refund.
+pub fn join(g: &mut Json, h: &Json, same: bool) {
     let (mut up, later): (Vec<Json>, Vec<Json>) = h.list("etapas").iter().cloned().partition(|e| e.int("desde") < 60);
     if up.is_empty() {
         return;
@@ -504,6 +553,11 @@ pub fn join(g: &mut Json, h: &Json) {
     let until = later.first().map(|e| e.int("desde")).unwrap_or(65).clamp(55, 80);
     for e in &mut up {
         e["nombre"] = T!("Para subir: {}", e.text("nombre")).into();
+        if !same {
+            for k in ["pasivos", "atributos"] {
+                e[k] = g["etapas"][0][k].clone();
+            }
+        }
     }
     for e in g.list("etapas") {
         let mut e = e.clone();
@@ -511,14 +565,14 @@ pub fn join(g: &mut Json, h: &Json) {
         up.push(e);
     }
     g["etapas"] = up.into();
-    g["complemento"] = json!({"nombre": h["nombre"], "fuente": h.get("fuente"), "hasta": until});
+    g["complemento"] = json!({"nombre": h["nombre"], "fuente": h.get("fuente"), "hasta": until, "misma": same});
     let none = json!({});
-    g["elecciones"] = or(&g["elecciones"], or(&h["elecciones"], &none)).clone();
+    g["elecciones"] = or(&g["elecciones"], if same { or(&h["elecciones"], &none) } else { &none }).clone();
 }
 
 /// If the guide (the active one, unless it is said) is incomplete, completes it and saves it.
-/// None: it did not need it or it was already looked for; Some(None): nothing was found; Some((name of the other guide, until which level)).
-pub fn complement(id: Option<&str>) -> Result<Option<Option<(String, i64)>>> {
+/// None: it did not need it or it was already looked for; Some(None): nothing was found.
+pub fn complement(id: Option<&str>) -> Result<Option<Option<Complement>>> {
     let mut g = read(&id.map(file_of).unwrap_or_else(active_file))?;
     let until = g["complemento"].int("hasta");
     let (other, mut mine): (Vec<Json>, Vec<Json>) = g.list("etapas").iter().cloned().partition(|e| e.int("desde") < until);
@@ -533,17 +587,23 @@ pub fn complement(id: Option<&str>) -> Result<Option<Option<(String, i64)>>> {
             g.as_object_mut().map(|o| o.shift_remove(k));
         }
     }
-    if !incomplete(&g) || g.yes("complemento_buscado") {
+    if !incomplete(&g) || g.yes("complemento_buscado") && g.int("busqueda") == SEARCH {
         return Ok(None);
     }
     g["complemento_buscado"] = today().into();
+    g["busqueda"] = SEARCH.into();
     let other = find_complement(&mut g)?;
-    let r = other.map(|h| {
-        join(&mut g, &h);
+    let r = other.map(|(h, same, weapon)| {
+        join(&mut g, &h, same);
         let (name, until) = (show(&h["nombre"]), g["complemento"].int("hasta"));
         let before = if g.yes("aviso") { format!("{} ", g.text("aviso")) } else { String::new() };
-        g["aviso"] = (before + &T!("Le agregué la campaña de «{}» (Maxroll, misma build) hasta nivel {}.", name, until)).into();
-        (name, until)
+        let what = if same {
+            T!("Le agregué la campaña de «{}» (Maxroll, misma build) hasta nivel {}.", name, until)
+        } else {
+            T!("Le agregué gemas para subir hasta el nivel {}, de «{}» (Maxroll): es de tu misma clase. El árbol sigue siendo el de tu build.", until, name)
+        };
+        g["aviso"] = (before + &what).into();
+        Complement { name, until, same, weapon }
     });
     write(&file_of(g.text("id")), &g)?;
     if read(&active_file()).is_ok_and(|a| a["id"] == g["id"]) {
@@ -663,14 +723,17 @@ fn run(args: &[String]) -> Result<Vec<String>> {
             let mut g = load(&input)?;
             finish(&mut g, true)?;
             if incomplete(&g) {
-                let _ = complement(Some(g.text("id"))); // only the final build: looks for how to level up with it
+                // only the final build: looks for how to level up with it, and tells right now what was added
+                if complement(Some(g.text("id"))).is_ok() {
+                    g = read(&file_of(g.text("id")))?;
+                }
             }
             activate(g.text("id"))?;
             ready(&g, g.text("aviso"))
         }
         "completar" => {
             let r = complement(first)?.flatten();
-            vec![format!("LISTO {}", r.map(|(n, until)| format!("{n}\t{until}")).unwrap_or_default())]
+            vec![format!("LISTO {}", r.map(|c| format!("{}\t{}\t{}\t{}", c.name, c.until, if c.same { "1" } else { "" }, c.weapon)).unwrap_or_default())]
         }
         "usar" => ready(&activate(first.unwrap_or(""))?, ""),
         "borrar" => {

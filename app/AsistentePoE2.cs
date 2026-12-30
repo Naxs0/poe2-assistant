@@ -6,8 +6,10 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -24,7 +26,14 @@ static class Programa
     static void Main()
     {
         string r = AppDomain.CurrentDomain.BaseDirectory;
+        if (Respaldo.EnTemporales(r)) // en los dos idiomas: desde ahi no estan los textos
+        {
+            MessageBox.Show("Unzip PoE2-Assistant.zip into a folder of its own first, and open the app from there. If you open it from inside the zip, Windows deletes everything when you close it."
+                + "\r\n\r\nPrimero descomprime PoE2-Assistant.zip en una carpeta propia, y abre la aplicación desde ahí. Si la abres desde dentro del zip, Windows borra todo al cerrarla.", "PoE2 Assistant");
+            return;
+        }
         bool tras = Array.IndexOf(Environment.GetCommandLineArgs(), Actualizador.TRAS) >= 0;
+        bool recuperado = Respaldo.Traer(r);
         var opciones = new Opciones(r);
         opciones.Crear();
         Idioma.Poner(r, opciones.Dato("idioma", "auto"));
@@ -44,7 +53,7 @@ static class Programa
             var actualizador = new Actualizador(r);
             if (actualizador.Reparar()) return;
             if (actualizador.FaltaLoPesado && new VentanaPreparar(actualizador).ShowDialog() != DialogResult.OK) return;
-            Application.Run(new App(actualizador, unico));
+            Application.Run(new App(actualizador, unico, recuperado));
         }
     }
 }
@@ -114,14 +123,83 @@ static class Idioma
 }
 
 // config.json: lo que eligio el jugador. Mientras el asistente esta encendido lo escribe el, para no pisarse.
+// Lo tuyo (guias, opciones, personaje y sesion) se usa desde la carpeta de la aplicacion, pero tambien se guarda aparte, en tu usuario de Windows: si la bajas
+// otra vez y la descomprimes en otra carpeta, sigues donde estabas.
+static class Respaldo
+{
+    const string GUIA = "datos\\guia.json", GUIAS = "datos\\guias", OPCIONES = "config.json", SESION = "pob\\Settings.xml";
+    static readonly string[] Suyos = { OPCIONES, GUIA, "datos\\app.ini", "datos\\atajos.ini", "datos\\personaje.json", "datos\\personaje.xml", "datos\\personajes.json", SESION };
+    static string Lugar { get { return Environment.GetEnvironmentVariable("POE2_RESPALDO") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PoE2 Assistant"); } }
+    static string Alla(string f) { return Path.Combine(Lugar, f == SESION ? "sesion.dat" : f); }
+    static IEnumerable<string> Guias(string raiz)
+    {
+        string d = Path.Combine(raiz, GUIAS);
+        return Directory.Exists(d) ? Directory.GetFiles(d, "*.json").Select(f => Path.Combine(GUIAS, Path.GetFileName(f))) : new string[0];
+    }
+
+    // Abierta desde dentro del zip: Windows la pone en una carpeta que despues borra.
+    public static bool EnTemporales(string raiz) { return Path.GetFullPath(raiz).StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase); }
+
+    // En esta carpeta no hay guia y en la de antes si: trae lo que falte, sin pisar nada. -> si trajo algo
+    public static bool Traer(string raiz)
+    {
+        try
+        {
+            if (File.Exists(Path.Combine(raiz, GUIA)) || !File.Exists(Alla(GUIA))) return false;
+            foreach (string f in Suyos.Concat(Guias(Lugar)).Where(f => File.Exists(Alla(f))))
+            {
+                string aqui = Path.Combine(raiz, f);
+                if (File.Exists(aqui) && !(f == OPCIONES && File.ReadAllText(aqui) == Opciones.INICIALES)) continue;
+                byte[] b = File.ReadAllBytes(Alla(f));
+                try { if (f == SESION) b = ProtectedData.Unprotect(b, null, DataProtectionScope.CurrentUser); } catch (CryptographicException) { continue; } // de otro PC: se conecta otra vez
+                Poner(aqui, b, File.GetLastWriteTimeUtc(Alla(f)));
+            }
+            return true;
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+    // Guarda lo que cambio desde la ultima vez. La sesion va cifrada: solo la abre este usuario de Windows.
+    public static void Guardar(string raiz)
+    {
+        try
+        {
+            if (!File.Exists(Path.Combine(raiz, GUIA))) return;
+            var guias = Guias(raiz).ToList();
+            foreach (string f in Suyos.Concat(guias))
+            {
+                string aqui = Path.Combine(raiz, f);
+                var i = new FileInfo(aqui);
+                if (!i.Exists || i.Length == 0 || File.Exists(Alla(f)) && File.GetLastWriteTimeUtc(Alla(f)) >= i.LastWriteTimeUtc) continue;
+                byte[] b = File.ReadAllBytes(aqui);
+                Poner(Alla(f), f == SESION ? ProtectedData.Protect(b, null, DataProtectionScope.CurrentUser) : b, i.LastWriteTimeUtc);
+            }
+            // las guias que borraste; no las de otra carpeta desde la que tambien la usas
+            string de = Path.Combine(Lugar, "carpeta.txt");
+            if (File.Exists(de) && File.ReadAllText(de) == raiz) foreach (string f in Guias(Lugar).Except(guias, StringComparer.OrdinalIgnoreCase).ToList()) File.Delete(Alla(f));
+            else File.WriteAllText(de, raiz);
+        }
+        catch (IOException) { } // en uso, o sin espacio: la proxima vez
+        catch (UnauthorizedAccessException) { }
+    }
+    static void Poner(string f, byte[] b, DateTime cuando)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(f));
+        File.WriteAllBytes(f + ".nuevo", b);
+        File.SetLastWriteTimeUtc(f + ".nuevo", cuando);
+        if (File.Exists(f)) File.Replace(f + ".nuevo", f, null); else File.Move(f + ".nuevo", f);
+    }
+}
+
 class Opciones
 {
+    public const string INICIALES = "{\"personaje\": \"\", \"modo\": \"imfast\", \"volumen\": 0.4, \"opacidad\": 0.75, \"posicion\": \"izquierda\"}";
     readonly string ruta;
     public Opciones(string raiz) { ruta = Path.Combine(raiz, "config.json"); }
     // La primera vez que se abre.
     public void Crear()
     {
-        if (!File.Exists(ruta)) File.WriteAllText(ruta, "{\"personaje\": \"\", \"modo\": \"imfast\", \"volumen\": 0.4, \"opacidad\": 0.75, \"posicion\": \"izquierda\"}", new UTF8Encoding(false));
+        if (!File.Exists(ruta)) File.WriteAllText(ruta, INICIALES, new UTF8Encoding(false));
     }
 
     public Dictionary<string, object> Leer()
@@ -186,10 +264,11 @@ class App : ApplicationContext
     string Propias { get { return Path.Combine(raiz, "datos", "app.ini"); } }
     string Acceso { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Asistente PoE2.lnk"); } }
 
-    public App(Actualizador actualizador, Mutex unico)
+    public App(Actualizador actualizador, Mutex unico, bool recuperado)
     {
         this.actualizador = actualizador; this.unico = unico;
         trabajo = Trabajo.Crear();
+        Respaldo.Guardar(raiz); // apenas se abre: asi tambien se guarda la guia que ya tenia quien viene de una version anterior
         opciones = new Opciones(raiz);
         atajos = new Atajos(Path.Combine(raiz, "datos", "atajos.ini"), Orden);
         toques = new Toques(Orden);
@@ -209,9 +288,10 @@ class App : ApplicationContext
         if (solo && !tras) { actualizador.Buscar(); abriendo = DateTime.Now.AddSeconds(20); }
         reloj.Interval = abriendo == DateTime.MinValue ? 3000 : 200;
         int vueltas = 0;
-        reloj.Tick += delegate { Revisar(); if (vueltas++ % 20 == 1) Descansar(); };
+        reloj.Tick += delegate { Revisar(); if (vueltas++ % 20 == 1) { Respaldo.Guardar(raiz); Descansar(); } };
         reloj.Start();
         Revisar();
+        if (recuperado) Globo(T("Encontré tus guías y tus opciones de antes: sigues donde estabas."));
         if (!tras) return;
         actualizador.AquiEstoy();
         string novedad = actualizador.Novedad(Idioma.Actual);
@@ -656,6 +736,7 @@ class App : ApplicationContext
         icono.Visible = false;
         atajos.Dispose();
         if (asistente != null) Apagar();
+        Respaldo.Guardar(raiz);
         ExitThread();
     }
 }
@@ -975,7 +1056,7 @@ class VentanaGuias : Form
     static readonly string[,] Paginas = {
         { "Maxroll", "https://maxroll.gg/poe2/build-guides", "La más fácil: abre una guía, copia el enlace de arriba y pégalo aquí." },
         { "pobb.in", "https://pobb.in/", "Para enlaces que te pase un amigo o un creador. Copia el enlace y pégalo aquí." },
-        { "Mobalytics", "https://mobalytics.gg/poe-2/builds", "No deja leer sus páginas: usa su botón de Path of Building, copia el código y pégalo aquí." },
+        { "Mobalytics", "https://mobalytics.gg/poe-2/builds", "No deja leer sus páginas. Descarga la build y ábrela aquí con «Abrir archivo», o copia su código de Path of Building." },
         { "poe.ninja", "https://poe.ninja/poe2/builds", "Builds de jugadores reales: abre un personaje, copia su código de Path of Building y pégalo aquí." } };
     static readonly Color Claro = Color.FromArgb(234, 244, 243), Hielo = Color.FromArgb(139, 228, 245), Hondo = Color.FromArgb(13, 32, 39), Medio = Color.FromArgb(28, 64, 76), Coral = Color.FromArgb(255, 155, 115);
     readonly string raiz;
@@ -998,9 +1079,20 @@ class VentanaGuias : Form
         Font = new Font("Segoe UI", 11f);
         BackColor = Color.FromArgb(20, 48, 58); ForeColor = Claro;
         FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
-        StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(640, 600);
+        StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(640, 640);
 
-        Texto(T("Pega el enlace de tu guía"), 22, 18, 596, 30, 14f);
+        Texto(T("Pega el enlace de tu guía"), 22, 18, 430, 30, 14f);
+        var abrir = Boton(T("Abrir archivo..."), 468, 10, 150, false);
+        abrir.Click += delegate
+        {
+            string bajadas = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            using (var d = new OpenFileDialog { Filter = T("Builds descargadas") + " (*.build)|*.build", InitialDirectory = Directory.Exists(bajadas) ? bajadas : "" })
+                if (d.ShowDialog(this) == DialogResult.OK) { enlace.Text = d.FileName; Cargar(); }
+        };
+        // tambien se puede arrastrar el archivo a la ventana
+        AllowDrop = true;
+        DragEnter += (s, e) => { if (tarea == null && Archivo(e.Data) != null) e.Effect = DragDropEffects.Copy; };
+        DragDrop += (s, e) => { enlace.Text = Archivo(e.Data); Cargar(); };
         enlace = new TextBox { Location = new Point(22, 54), Size = new Size(476, 30), BackColor = Hondo, ForeColor = Claro, BorderStyle = BorderStyle.FixedSingle, MaxLength = int.MaxValue, AccessibleName = T("Enlace o código de la guía") };
         Controls.Add(enlace);
         cargar = Boton(T("Cargar"), 508, 52, 110, true);
@@ -1009,25 +1101,25 @@ class VentanaGuias : Form
         filtro = new CheckBox { Text = T("Crear también el filtro de objetos para el juego"), Checked = true, Location = new Point(24, 92), Size = new Size(594, 28) };
         Controls.Add(filtro);
 
-        estado = Texto("", 22, 124, 596, 72, 11f);
+        estado = Texto("", 22, 124, 596, 112, 11f);
         estado.ForeColor = Hielo;
 
-        Texto(T("¿No tienes guía? Elige una aquí:"), 22, 204, 596, 26, 11f);
+        Texto(T("¿No tienes guía? Elige una aquí:"), 22, 244, 596, 26, 11f);
         for (int i = 0; i < 4; i++)
         {
             int n = i;
-            var b = Boton(Paginas[i, 0], 22 + i * 151, 234, 143, false);
+            var b = Boton(Paginas[i, 0], 22 + i * 151, 274, 143, false);
             b.Click += delegate { Decir(T(Paginas[n, 2]), false); try { Process.Start(Paginas[n, 1]); } catch (Exception) { Decir(T("No pude abrir el navegador. La página es {}", Paginas[n, 1]), true); } };
         }
 
-        Texto(T("Guías guardadas"), 22, 290, 596, 26, 11f);
-        lista = new ListView { Location = new Point(22, 320), Size = new Size(596, 160), View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false, HeaderStyle = ColumnHeaderStyle.None, BackColor = Hondo, ForeColor = Claro, BorderStyle = BorderStyle.FixedSingle, AccessibleName = T("Guías guardadas") };
+        Texto(T("Guías guardadas"), 22, 330, 596, 26, 11f);
+        lista = new ListView { Location = new Point(22, 360), Size = new Size(596, 160), View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false, HeaderStyle = ColumnHeaderStyle.None, BackColor = Hondo, ForeColor = Claro, BorderStyle = BorderStyle.FixedSingle, AccessibleName = T("Guías guardadas") };
         lista.Columns.Add("", 330); lista.Columns.Add("", 140); lista.Columns.Add("", 100);
         lista.DoubleClick += delegate { usar.PerformClick(); };
         Controls.Add(lista);
-        usar = Boton(T("Usar esta guía"), 22, 490, 150, false);
-        crear = Boton(T("Crear filtro"), 180, 490, 130, false);
-        borrar = Boton(T("Borrar"), 318, 490, 100, false);
+        usar = Boton(T("Usar esta guía"), 22, 530, 150, false);
+        crear = Boton(T("Crear filtro"), 180, 530, 130, false);
+        borrar = Boton(T("Borrar"), 318, 530, 100, false);
         usar.Click += delegate { if (Elegida(true)) Correr("usar " + Id(), null, T("Cambiando de guía"), r => { Decir(T("Listo: ahora sigo «{}».", r[1]), false); Listar(); }); };
         crear.Click += delegate { if (Elegida(false)) Filtro(Id(), ""); };
         borrar.Click += delegate
@@ -1036,10 +1128,10 @@ class VentanaGuias : Form
                 Correr("borrar " + Id(), null, T("Borrando"), r => { Decir(T("Guía borrada."), false); Listar(); });
         };
 
-        Texto(T("Nombre de tu personaje"), 22, 551, 180, 28, 11f);
-        personaje = new TextBox { Text = nombre, Location = new Point(208, 547), Size = new Size(210, 30), BackColor = Hondo, ForeColor = Claro, BorderStyle = BorderStyle.FixedSingle, MaxLength = 40, AccessibleName = T("Nombre de tu personaje") };
+        Texto(T("Nombre de tu personaje"), 22, 591, 180, 28, 11f);
+        personaje = new TextBox { Text = nombre, Location = new Point(208, 587), Size = new Size(210, 30), BackColor = Hondo, ForeColor = Claro, BorderStyle = BorderStyle.FixedSingle, MaxLength = 40, AccessibleName = T("Nombre de tu personaje") };
         Controls.Add(personaje);
-        var guardar = Boton(T("Guardar nombre"), 428, 545, 190, false);
+        var guardar = Boton(T("Guardar nombre"), 428, 585, 190, false);
         guardar.Click += delegate
         {
             if (personaje.Text.Trim() == "") { Decir(T("Escribe el nombre de tu personaje, igual que en el juego."), true); return; }
@@ -1047,16 +1139,23 @@ class VentanaGuias : Form
         };
 
         string c = "";
-        try { c = Clipboard.ContainsText() ? Clipboard.GetText().Trim() : ""; } catch (ExternalException) { }
+        try { c = Archivo(Clipboard.GetDataObject()) ?? (Clipboard.ContainsText() ? Clipboard.GetText().Trim() : ""); } catch (ExternalException) { }
         if (EsGuia(c)) { enlace.Text = c; Decir(T("Encontré esto en lo que copiaste. Si es tu guía, toca Cargar."), false); }
-        else Decir(T("Sirven las guías de Maxroll, los enlaces y códigos de Path of Building, y las páginas que traigan uno."), false);
+        else Decir(T("Sirven las guías de Maxroll, los enlaces y códigos de Path of Building, las páginas que traigan uno y las builds descargadas (.build)."), false);
         Shown += delegate { Listar(); };
         FormClosed += delegate { var t = tarea; tarea = null; if (t != null) try { t.Kill(); } catch (InvalidOperationException) { } };
         Botones();
     }
 
+    // La build descargada (.build) que se copio o se arrastro, o null.
+    static string Archivo(IDataObject d)
+    {
+        var l = d == null ? null : d.GetData(DataFormats.FileDrop) as string[];
+        return l == null ? null : Array.Find(l, f => f.EndsWith(".build", StringComparison.OrdinalIgnoreCase));
+    }
     static bool EsGuia(string t)
     {
+        if (t.TrimEnd('"').EndsWith(".build", StringComparison.OrdinalIgnoreCase) && File.Exists(t.Trim('"'))) return true;
         if (t.IndexOfAny(new[] { ' ', '\n' }) >= 0) return false;
         return System.Text.RegularExpressions.Regex.IsMatch(t, @"^https?://([\w-]+\.)*(maxroll\.gg/poe2|pobb\.in/\w|poe\.ninja/poe2/pob|mobalytics\.gg/poe-2|poe2db\.tw/(\w+/)?pob)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
             || t.Length > 500 && System.Text.RegularExpressions.Regex.IsMatch(t, @"^e[\w+/=-]+$");

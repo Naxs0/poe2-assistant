@@ -1002,6 +1002,19 @@ fn attributes(v: &Json) -> Vec<(&'static str, &'static str, &Json)> {
     ATTRIBUTE.iter().filter_map(|(k, n)| Some((*k, *n, v.as_object()?.get(*k)?))).collect()
 }
 
+/// The weapons that a skill asks for ("One Hand Mace, Two Hand Mace"), as they are called. Empty if almost any of them will do.
+pub fn with_weapon(asks: &str) -> String {
+    let name = |a: &str| guide::WEAPONS.iter().find(|w| w.0 == if a == "Quarterstaff" { "Warstaff" } else { a }).map(|w| T!(w.2));
+    let l: Option<Vec<String>> = asks.split(", ").map(name).collect();
+    l.map(|l| join_with(&l, &T!(" o "))).unwrap_or_default()
+}
+
+/// Where the gems come from while you level up, if they are not those of your build: so that nobody is confused when seeing others.
+pub fn to_level_up(d: &Json) -> Option<Line> {
+    let s = d.opt("subiendo").filter(|s| data::truthy(s))?;
+    Some((T!("Son para subir de nivel, de «{}». Desde el {}, las de tu build", s.text("nombre"), show(&s["hasta"])), None))
+}
+
 /// What stops you from using that skill now, or None if you can put it. `voice`: 0 = in short; the whole sentence, with {} where the skill goes (1) or where several go (2).
 pub fn why_not(x: &Json, d: &Json, voice: usize) -> Option<String> {
     let say = |short: String, one: String, several: String| Some([short, one, several].into_iter().nth(voice).unwrap());
@@ -1027,7 +1040,9 @@ pub fn why_not(x: &Json, d: &Json, voice: usize) -> Option<String> {
         });
     }
     if x.yes("arma") {
-        return say(T!("no funciona con tu arma"), T!("{} no funciona con tu arma", "{}"), T!("{} no funcionan con tu arma", "{}"));
+        let with = with_weapon(x.text("con"));
+        let short = if with.is_empty() { T!("no funciona con tu arma") } else { T!("no funciona con tu arma, pide {}", with) };
+        return say(short, T!("{} no funciona con tu arma", "{}"), T!("{} no funcionan con tu arma", "{}"));
     }
     if x.yes("sinEspiritu") {
         return Some(if voice > 0 {
@@ -1112,6 +1127,7 @@ pub fn my_skills(d: &Json, foot: Option<String>) -> Card {
     if let Some(l) = d.opt("luego").filter(|l| data::truthy(l)) {
         lines.push((T!("Desde nivel {}: {}", show(&l["desde"]), some(l.list("nuevas").iter().take(5).map(|x| gem(&show(x))).collect())), None));
     }
+    lines.extend(to_level_up(d));
     let foot = foot.unwrap_or_else(|| T!("{} otra vez: nivel de tus gemas", shortcut("gemas").unwrap_or_else(|| T!("Pídelo"))));
     Card::new(T!("1 de 3: tus habilidades a nivel {}", show(&d["nivel"])), INFO, lines).say(voice.join(" ")).foot(foot).lasting(14, 4)
 }

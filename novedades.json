@@ -1,5 +1,8 @@
 [
  {"version": "1.0.4",
   "es": "Nuevo: ¿no sabes para qué es un objeto de misión? Apúntalo y aprieta Ctrl+C: te digo a dónde llevarlo.",
-  "en": "New: not sure what a quest item is for? Point at it and press Ctrl+C: I'll tell you where to take it."}
+  "en": "New: not sure what a quest item is for? Point at it and press Ctrl+C: I'll tell you where to take it."},
+ {"version": "1.0.7",
+  "es": "Nuevo: abre builds descargadas, como las de Mobalytics, en «Mi guía y filtro». Y tu guía ya no se pierde si cambias de carpeta.",
+  "en": "New: open downloaded builds, like the ones from Mobalytics, in “My guide and filter”. And your guide no longer gets lost if you change folders."}
 ]

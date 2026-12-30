@@ -1063,7 +1063,7 @@ impl App {
         Ok(Some(show(&g["nombre"])))
     }
 
-    /// Your guide only has the final build: looks (once) for another one of the same build that tells how to level up.
+    /// Your guide only has the final build: looks (once) for another one that tells how to level up to it.
     fn complete_guide(&self) -> Outcome {
         let card = |t: String, color: u32, lines: Vec<Line>, voice: String| Ok(Some(Card::new(t, color, lines).say(voice).kind("inicio")));
         let r = guides::complement(None);
@@ -1079,10 +1079,21 @@ impl App {
             Ok(Some(None)) => card(
                 T!("Tu guía no trae la campaña"),
                 DOUBT,
-                vec![line(T!("No encontré otra guía de tu misma build para completarla"), None), line(T!("Te ayudo igual: gemas con tu arma y el árbol en orden"), None)],
+                vec![line(T!("No encontré otra guía que sirva para completarla"), None), line(T!("Te ayudo igual: gemas con tu arma y el árbol en orden"), None)],
                 T!("Tu guía no trae la campaña. Te ayudo igual con gemas y el árbol."),
             ),
-            Ok(Some(Some((name, until)))) => {
+            Ok(Some(Some(guides::Complement { name, until, same: false, weapon }))) => {
+                let weapon = advice::with_weapon(&weapon);
+                let mut lines = vec![line(T!("Hasta nivel {}: gemas para subir, de «{}» (Maxroll)", until, name), Some(true))];
+                if !weapon.is_empty() {
+                    lines.push(line(T!("Para usarlas, lleva {}", weapon), None));
+                }
+                lines.push(line(T!("Desde nivel {}: tu guía, tal cual", until), Some(true)));
+                lines.push(line(T!("El árbol es siempre el de tu build: no tendrás que reasignar puntos"), Some(true)));
+                let voice = T!("Tu guía no decía cómo subir de nivel, así que la completé con gemas de otra de tu misma clase. Desde el nivel {} sigue la tuya.", until);
+                card(T!("Completé tu guía"), GOOD, lines, voice)
+            }
+            Ok(Some(Some(guides::Complement { name, until, .. }))) => {
                 let lines = vec![
                     line(T!("Hasta nivel {}: la campaña de «{}» (Maxroll), misma build", until, name), Some(true)),
                     line(T!("Desde nivel {}: tu guía, tal cual", until), Some(true)),

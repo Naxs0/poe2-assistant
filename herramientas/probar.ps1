@@ -120,10 +120,15 @@ Add-Type -Namespace Prueba -Name Ventanas -MemberDefinition '[DllImport("user32.
 if ($env:TAG) {
     $en = "$t\anterior"; Instalar $ultima $en; $v = Version $en
     $null = Abrir $en $ultima; $null = Preparada $en; Start-Sleep 5; Cerrar
+    $env:PATH += ";$en\pob"; $null = Guias 'cargar -' $Guia; $antes = Texto "$en\datos\guia.json"
     $null = Abrir $en $esta
     $s = Espera { "v$(Version $en)" -eq $env:TAG } 90; Start-Sleep 6
     Caso "la $v se actualiza sola a $env:TAG" ($s -and (Get-Process 'PoE2 Assistant' -ErrorAction SilentlyContinue)) "$s s; $((Texto "$en\datos\actualizar\actualizar.log") + (Texto "$en\datos\actualizar.log"))"
+    Caso '  y conserva la guia que tenias' ($antes.Length -gt 1000 -and (Texto "$en\datos\guia.json") -eq $antes) "$($antes.Length) letras"
+    $s = Espera { Test-Path "$env:APPDATA\PoE2 Assistant\datos\guia.json" } 10
+    Caso '  y la guarda tambien aparte' ($s -and (Texto "$env:APPDATA\PoE2 Assistant\datos\guia.json") -eq $antes) "$s s"
     Cerrar
+    Remove-Item "$env:APPDATA\PoE2 Assistant" -Recurse -Force -ErrorAction SilentlyContinue # lo que sigue es para quien la usa por primera vez
 }
 
 # en una carpeta con tildes y otras letras, como la de quien se llama Jose con tilde (con numeros, porque PowerShell lee mal las letras de este archivo)
@@ -154,6 +159,11 @@ $null = $app.Invoke($null, @("$en\pob", 'Connect my account'))
 $p = Start-Process "$en\pob\Path of Building-PoE2.exe" -WorkingDirectory "$en\pob" -PassThru; Start-Sleep 20; Foto 'conectar'
 Caso 'Path of Building abre para conectar la cuenta' (-not $p.HasExited) ''
 if (-not $p.HasExited) { Stop-Process -Id $p.Id }
+# quien la baja otra vez y la descomprime en otra carpeta sigue con su guia y sus opciones
+$otra = "$t\otra carpeta"; Instalar $esta $otra; Copy-Item "$en\pob", "$en\voz" $otra -Recurse
+$null = Abrir $otra $esta; $s = Espera { Test-Path "$otra\datos\guia.json" } 20; Start-Sleep 2; Foto 'otra-carpeta'
+Caso 'en otra carpeta conserva la guia y las opciones' ($s -and (Texto "$otra\datos\guia.json") -eq (Texto "$en\datos\guia.json") -and (Texto "$otra\config.json") -match '"normal"') "$s s"
+Cerrar
 Get-ChildItem "$en\datos\*.log", "$en\datos\actualizar\*.log" -ErrorAction SilentlyContinue | ForEach-Object { "---- $($_.Name)"; (Texto $_.FullName) -split "`r?`n" | Where-Object { $_ -notmatch 'not found\.\.\.|^missing node' } }
 "$script:mal fallos"
 exit $script:mal

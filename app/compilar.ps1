@@ -52,7 +52,7 @@ else {
 }
 $version = "$env:TEMP\version-asistente.cs"
 "[assembly: System.Reflection.AssemblyVersion(""$((Get-Content "$raiz\version.txt").Trim()).0"")]" | Set-Content $version -Encoding UTF8
-$de = 'System', 'System.Core', 'System.Drawing', 'System.Windows.Forms', 'Microsoft.CSharp', 'System.Web.Extensions', 'System.IO.Compression', 'System.IO.Compression.FileSystem' | ForEach-Object { "/r:$_.dll" }
+$de = 'System', 'System.Core', 'System.Drawing', 'System.Windows.Forms', 'Microsoft.CSharp', 'System.Web.Extensions', 'System.Security', 'System.IO.Compression', 'System.IO.Compression.FileSystem' | ForEach-Object { "/r:$_.dll" }
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /codepage:65001 "/win32icon:$app\icono.ico" "/out:$exe" $de "$app\AsistentePoE2.cs" "$app\Actualizador.cs" $version
 if ($LASTEXITCODE) { throw 'No se pudo compilar' }
 "Creado: $exe"
