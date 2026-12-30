@@ -40,6 +40,7 @@ const COIN_A: Style = (45, "255 255 255 255", "255 255 255 255", "240 90 35 255"
 const COIN_B: Style = (42, "0 0 0 255", "0 0 0 255", "245 125 80 255", "2 300", "Yellow", "1 Yellow Circle");
 const COIN_C: Style = (40, "0 0 0 255", "0 0 0 255", "240 190 110 255", "2 200", "White Temp", "2 White Circle");
 const COIN_D: Style = (36, "235 205 150 255", "170 140 90 255", "45 32 15 240", "", "", "");
+const COIN_E: Style = (32, "190 175 145 255", "90 80 60 255", "25 20 12 210", "", "", "");
 const UNIQUE_A: Style = (45, "255 255 255 255", "255 255 255 255", "188 96 37 255", "1 300", "Red", "0 Orange Star");
 const UNIQUE_B: Style = (40, "222 120 50 255", "188 96 37 255", "45 20 5 255", "3 250", "Brown", "1 Brown Star");
 const UNIQUE_C: Style = (36, "200 110 50 255", "120 65 30 255", "30 15 5 230", "", "", "2 Brown Star");
@@ -52,7 +53,9 @@ const MAP: Style = (38, "0 0 0 255", "120 120 120 255", "190 190 190 255", "", "
 const FRAGMENT: Style = (42, "255 255 255 255", "255 255 255 255", "150 60 200 255", "1 250", "Purple", "1 Purple Hexagon");
 const FRAGMENT2: Style = (38, "215 130 240 255", "150 70 190 255", "40 5 60 255", "2 200", "Purple Temp", "2 Purple Hexagon");
 const QUEST: Style = (42, "75 230 60 255", "75 230 60 255", "0 30 0 255", "3 250", "Green", "0 Green Pentagon");
-const GOLD: Style = (32, "240 215 110 255", "110 95 40 255", "25 20 5 210", "", "", "");
+const GOLD: Style = (34, "240 215 110 255", "110 95 40 255", "25 20 5 210", "", "", "");
+const GOLD_A: Style = (38, "240 215 110 255", "110 95 40 255", "25 20 5 210", "", "", "");
+const GOLD_B: Style = (28, "240 215 110 255", "110 95 40 255", "25 20 5 210", "", "", "");
 const RARE: Style = (42, "255 0 255 255", "255 0 255 255", "60 0 60 255", "3 250", "Pink", "1 Pink Circle");
 const SCRAP: Style = (30, "170 170 170 255", "170 170 170 255", "20 20 20 200", "", "", "");
 const SCRAP2: Style = (30, "150 150 150 255", "110 110 110 255", "20 20 20 200", "", "", "");
@@ -124,6 +127,8 @@ pub fn create(g: &Json, folder: Option<&std::path::Path>) -> Result<String, Stri
     Ok(format!("{name}\t{rules}"))
 }
 
+const RUNES: [&str; 14] = ["Adept", "Body", "Charging", "Desert", "Glacial", "Inspiration", "Iron", "Mind", "Rebirth", "Resolve", "Robust", "Stone", "Storm", "Ward"];
+
 fn write(g: &Json) -> Result<(String, String, usize), String> {
     let read = |f: &str| data::read_json(&data::path(f)).ok_or_else(|| format!("{}: {f}", T!("Algo falló")));
     let (b, d) = (read("datos/bases.json")?, read("datos/objetos-es.json")?);
@@ -166,12 +171,24 @@ fn write(g: &Json) -> Result<(String, String, usize), String> {
     w.section(T!("2. MISION, LLAVES Y ORO"));
     w.rule(T!("Objetos de mision"), &[class(&["Instance Local Items", "Quest Items"])], QUEST);
     w.rule(T!("Llaves"), &[w.exactly(["Bronze Key", "Gold Key", "Silver Key"])], QUEST);
-    w.rule(T!("Oro"), &["BaseType == \"Gold\""], GOLD);
+    w.rule(T!("Oro: un monton grande"), &["StackSize >= 2000", "BaseType == \"Gold\""], GOLD_A);
+    w.rule(T!("Oro en campana"), &["BaseType == \"Gold\"", CAMPAIGN], GOLD);
+    w.rule(T!("Oro"), &["BaseType == \"Gold\""], GOLD_B);
 
     w.section(T!("3. MONEDAS, RUNAS, ESENCIAS Y DEMAS, SEGUN SU PRECIO EN POE.NINJA"));
     w.rule(T!("Runas que la guia lleva en el equipo"), &[w.exactly(of("runas"))], COIN_B);
+    // what helps you level up is cheap, but in the campaign it has to be heard; in maps, the common runes are not needed
+    // only names that the game knows: with one that it does not, the whole filter fails to load
+    let runes = |a: &str, b: &str| -> Vec<String> { [a, b].iter().flat_map(|p| RUNES.iter().map(move |r| format!("{p}{r} Rune"))).collect() };
+    let small = ["Orb of Transmutation", "Orb of Augmentation"].map(String::from);
+    let common: Vec<String> = runes("", "Lesser ").into_iter().chain(small.clone()).collect();
+    let mut essences: Vec<String> = w.valid.iter().filter(|n| n.contains("Essence of ") || n.starts_with("Gnawed ")).cloned().collect();
+    essences.sort();
+    let help: Vec<String> = runes("Greater ", "").into_iter().chain(essences).collect();
+    w.rule(T!("Varios orbes exaltados juntos"), &["StackSize >= 5".into(), w.exactly(["Exalted Orb"])], COIN_A);
+    w.rule(T!("Campana: joyero menor, abre huecos para gemas"), &[w.exactly(["Lesser Jeweller's Orb"]), CAMPAIGN.into()], COIN_B);
     let divine = if prices.divine != 0.0 { prices.divine } else { 300.0 };
-    let mut things: Vec<(&String, f64)> = prices.order.iter().map(|n| (n, prices.things[n])).filter(|x| !x.0.starts_with("Uncut")).collect();
+    let mut things: Vec<(&String, f64)> = prices.order.iter().map(|n| (n, prices.things[n])).filter(|x| !x.0.starts_with("Uncut") && !(x.1 < 0.6 && common.contains(x.0))).collect();
     things.sort_by(|a, b| b.1.total_cmp(&a.1));
     let campaign_orbs = [
         "Regal Orb", "Exalted Orb", "Orb of Alchemy", "Greater Orb of Augmentation", "Greater Orb of Transmutation", "Artificer's Orb", "Lesser Jeweller's Orb", "Vaal Orb", "Chaos Orb",
@@ -186,12 +203,19 @@ fn write(g: &Json) -> Result<(String, String, usize), String> {
     ];
     for (below, from, t, style) in steps {
         let l: Vec<&String> = things.iter().filter(|x| x.1 >= from && x.1 < below && !(from != divine * 0.5 && x.1 >= divine * 0.5)).map(|x| x.0).collect();
+        if from == f64::MIN {
+            w.rule(T!("Campana: esencias, runas y huesos para mejorar equipo"), &[w.exactly(&help), CAMPAIGN.into()], COIN_C);
+        }
         w.rule(T!(t), &[w.exactly(l)], style);
     }
+    w.rule(T!("Campana: runas menores y orbes chicos"), &[w.exactly(&common), CAMPAIGN.into()], COIN_D);
+    w.rule(T!("Mapas: orbes chicos"), &[w.exactly(&small)], COIN_E);
+    w.hide(T!("Mapas: runas comunes"), &[w.exactly(&common[..common.len() - 2])]);
     let minor = ["Scroll of Wisdom", "Regal Shard", "Artificer's Shard", "Transmutation Shard", "Alchemy Shard"];
-    w.rule(T!("Campana: pergaminos y fragmentos"), &[w.exactly(minor), CAMPAIGN.into()], COIN_D);
+    w.rule(T!("Campana: pergaminos y fragmentos"), &[w.exactly(minor), CAMPAIGN.into()], COIN_E);
     w.hide(T!("Mapas: pergaminos y fragmentos"), &[w.exactly(minor)]);
-    w.rule(T!("Otras monedas y runas"), &[class(&["Stackable Currency", "Incubators", "Omen", "Augment", "Wombgifts", "Coin"])], COIN_C);
+    w.rule(T!("Otras runas y nucleos"), &[class(&["Augment", "Wombgifts"])], COIN_C);
+    w.rule(T!("Monedas nuevas, que este filtro no conoce"), &[class(&["Stackable Currency", "Incubators", "Omen", "Coin"])], RARE);
 
     w.section(T!("4. GEMAS"));
     const SKILL: &str = "BaseType \"Uncut Skill Gem\"";
@@ -233,6 +257,7 @@ fn write(g: &Json) -> Result<(String, String, usize), String> {
         let (cl, sockets) = (class(&[c]), if TWO_HANDED.contains(c) { 3 } else { 2 });
         let (top, all) = (w.like(&best), w.like(best.iter().chain(&good)));
         w.rule(T!("{}: mejores bases con sockets de mas", c), &[NMR, NC, &format!("Sockets >= {sockets}"), &cl, &top], BEST);
+        w.rule(T!("{}: mejores bases con mas calidad de la normal", c), &[NMR, NC, "Quality >= 21", &cl, &top], BEST);
         w.rule(T!("{}: raro de tier alto", c), &[R, T4, &cl, MAPS], BEST);
         w.rule(T!("{}: mejores bases raras", c), &[R, "ItemLevel >= 78", &cl, &top], BEST);
         w.rule(T!("{}: buenas bases raras", c), &[R, &cl, &all], WEAPON);
@@ -267,6 +292,7 @@ fn write(g: &Json) -> Result<(String, String, usize), String> {
         let with = |first: &[&str], last: &str| -> Vec<String> { first.iter().map(|x| x.to_string()).chain(has.iter().cloned()).chain([last.to_string()]).collect() };
         w.rule(T!("{}: sockets de mas", said), &[NMR, NC, "Sockets >= 2", &class(&["Boots", "Gloves", "Helmets"]), &top], BEST);
         w.rule(T!("{}: pechera con sockets de mas", said), &[NMR, NC, "Sockets >= 3", &class(&["Body Armours"]), &top], BEST);
+        w.rule(T!("{}: mejores bases con mas calidad de la normal", said), &[NMR, NC, "Quality >= 21", &armour, &top], BEST);
         w.rule(T!("{}: rara de tier alto", said), &with(&[R, T4, &armour], MAPS), BEST);
         w.rule(T!("{}: mejores bases raras", said), &[R, "ItemLevel >= 80", &armour, &top], BEST);
         w.rule(T!("{}: buenas bases raras", said), &[R, &armour, &all], GEAR);

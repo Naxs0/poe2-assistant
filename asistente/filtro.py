@@ -17,6 +17,7 @@ CAMP, MAPS, T4 = "AreaLevel <= 64", "AreaLevel >= 65", "UnidentifiedItemTier >= 
 ARMAS = ["Bows", "Quivers", "Crossbows", "Spears", "Quarterstaves", "Staves", "Wands", "Sceptres", "Foci", "Bucklers", "Targes", "Crest Shields", "Tower Shields", "One Hand Maces", "Two Hand Maces",
          "One Hand Swords", "Two Hand Swords", "Daggers", "Talismans", "Traps"]
 PIEZAS = ["Body Armours", "Boots", "Gloves", "Helmets"]
+RUNAS = ["Adept", "Body", "Charging", "Desert", "Glacial", "Inspiration", "Iron", "Mind", "Rebirth", "Resolve", "Robust", "Stone", "Storm", "Ward"]
 DEFENSA = {"str": "BaseArmour", "dex": "BaseEvasion", "int": "BaseEnergyShield"}
 DICE = {"str": "armadura", "dex": "evasión", "int": "escudo de energía"}
 
@@ -38,6 +39,7 @@ S = {
     "mB": est(42, "0 0 0 255", "0 0 0 255", "245 125 80 255", "2 300", "Yellow", "1 Yellow Circle"),
     "mC": est(40, "0 0 0 255", "0 0 0 255", "240 190 110 255", "2 200", "White Temp", "2 White Circle"),
     "mD": est(36, "235 205 150 255", "170 140 90 255", "45 32 15 240"),
+    "mE": est(32, "190 175 145 255", "90 80 60 255", "25 20 12 210"),
     "uA": est(45, "255 255 255 255", "255 255 255 255", "188 96 37 255", "1 300", "Red", "0 Orange Star"),
     "uB": est(40, "222 120 50 255", "188 96 37 255", "45 20 5 255", "3 250", "Brown", "1 Brown Star"),
     "uC": est(36, "200 110 50 255", "120 65 30 255", "30 15 5 230", None, None, "2 Brown Star"),
@@ -50,7 +52,9 @@ S = {
     "frag": est(42, "255 255 255 255", "255 255 255 255", "150 60 200 255", "1 250", "Purple", "1 Purple Hexagon"),
     "frag2": est(38, "215 130 240 255", "150 70 190 255", "40 5 60 255", "2 200", "Purple Temp", "2 Purple Hexagon"),
     "mision": est(42, "75 230 60 255", "75 230 60 255", "0 30 0 255", "3 250", "Green", "0 Green Pentagon"),
-    "oro": est(32, "240 215 110 255", "110 95 40 255", "25 20 5 210"),
+    "oro": est(34, "240 215 110 255", "110 95 40 255", "25 20 5 210"),
+    "oroA": est(38, "240 215 110 255", "110 95 40 255", "25 20 5 210"),
+    "oroB": est(28, "240 215 110 255", "110 95 40 255", "25 20 5 210"),
     "raro": est(42, "255 0 255 255", "255 0 255 255", "60 0 60 255", "3 250", "Pink", "1 Pink Circle"),
 }
 
@@ -116,22 +120,37 @@ def crear(g, carpeta=None):
     sec(T("2. MISION, LLAVES Y ORO"))
     regla(T("Objetos de mision"), [clase(["Instance Local Items", "Quest Items"])], S["mision"])
     regla(T("Llaves"), [eq(["Bronze Key", "Gold Key", "Silver Key"])], S["mision"])
-    regla(T("Oro"), ['BaseType == "Gold"'], S["oro"])
+    regla(T("Oro: un monton grande"), ["StackSize >= 2000", 'BaseType == "Gold"'], S["oroA"])
+    regla(T("Oro en campana"), ['BaseType == "Gold"', CAMP], S["oro"])
+    regla(T("Oro"), ['BaseType == "Gold"'], S["oroB"])
 
     sec(T("3. MONEDAS, RUNAS, ESENCIAS Y DEMAS, SEGUN SU PRECIO EN POE.NINJA"))
     regla(T("Runas que la guia lleva en el equipo"), [eq(p["runas"])], S["mB"])
+    # lo que sirve para subir de nivel vale poco, pero en campana tiene que oirse; en mapas, las runas comunes sobran
+    # solo nombres que el juego conoce: con uno que no, el filtro entero no carga
+    comunes = [f"{p}{r} Rune" for p in ("", "Lesser ") for r in RUNAS]
+    ayuda = [f"{p}{r} Rune" for p in ("Greater ", "") for r in RUNAS] + sorted(n for n in validos if "Essence of " in n or n.startswith("Gnawed "))
+    chicos = ["Orb of Transmutation", "Orb of Augmentation"]
+    regla(T("Varios orbes exaltados juntos"), ["StackSize >= 5", eq(["Exalted Orb"])], S["mA"])
+    regla(T("Campana: joyero menor, abre huecos para gemas"), [eq(["Lesser Jeweller's Orb"]), CAMP], S["mB"])
     tramos, dv = {"gordo": [], "mA": [], "mB": [], "mC": [], "mD": []}, pr.d["divino"] or 300
     for n, v in sorted(pr.d["cosas"].items(), key=lambda x: -x[1]):
-        if n.startswith("Uncut"):
+        if n.startswith("Uncut") or v < 0.6 and n in comunes + chicos:
             continue
         tramos["gordo" if v >= dv * 0.5 else "mA" if v >= 15 else "mB" if v >= 3 else "mC" if v >= 0.6 else "mD"].append(n)
     regla(T("Campana: orbes que sirven para mejorar equipo"), [eq(["Regal Orb", "Exalted Orb", "Orb of Alchemy", "Greater Orb of Augmentation", "Greater Orb of Transmutation", "Artificer's Orb", "Lesser Jeweller's Orb", "Vaal Orb", "Chaos Orb"]), CAMP], S["mC"])
     for k, t in (("gordo", T("Medio divino o mas")), ("mA", T("15 exaltados o mas")), ("mB", T("3 exaltados o mas")), ("mC", T("Cerca de un exaltado")), ("mD", T("Valen poco, sin sonido"))):
+        if k == "mD":
+            regla(T("Campana: esencias, runas y huesos para mejorar equipo"), [eq(ayuda), CAMP], S["mC"])
         regla(t, [eq(tramos[k])], S[k])
+    regla(T("Campana: runas menores y orbes chicos"), [eq(comunes + chicos), CAMP], S["mD"])
+    regla(T("Mapas: orbes chicos"), [eq(chicos)], S["mE"])
+    ocultar(T("Mapas: runas comunes"), [eq(comunes)])
     menor = ["Scroll of Wisdom", "Regal Shard", "Artificer's Shard", "Transmutation Shard", "Alchemy Shard"]
-    regla(T("Campana: pergaminos y fragmentos"), [eq(menor), CAMP], S["mD"])
+    regla(T("Campana: pergaminos y fragmentos"), [eq(menor), CAMP], S["mE"])
     ocultar(T("Mapas: pergaminos y fragmentos"), [eq(menor)])
-    regla(T("Otras monedas y runas"), [clase(["Stackable Currency", "Incubators", "Omen", "Augment", "Wombgifts", "Coin"])], S["mC"])
+    regla(T("Otras runas y nucleos"), [clase(["Augment", "Wombgifts"])], S["mC"])
+    regla(T("Monedas nuevas, que este filtro no conoce"), [clase(["Stackable Currency", "Incubators", "Omen", "Coin"])], S["raro"])
 
     sec(T("4. GEMAS"))
     regla(T("En bruto nivel 20"), ["GemLevel >= 20", 'BaseType "Uncut Skill Gem" "Uncut Spirit Gem"'], S["gordo"])
@@ -166,6 +185,7 @@ def crear(g, carpeta=None):
         a, b = grupos(c)
         cl = clase([c])
         regla(T("{}: mejores bases con sockets de mas", c), [NMR, NC, f"Sockets >= {3 if c in ('Bows', 'Crossbows', 'Quarterstaves', 'Staves', 'Talismans', 'Traps', 'Two Hand Maces', 'Two Hand Swords') else 2}", cl, como(a)], S["mejor"])
+        regla(T("{}: mejores bases con mas calidad de la normal", c), [NMR, NC, "Quality >= 21", cl, como(a)], S["mejor"])
         regla(T("{}: raro de tier alto", c), [R, T4, cl, MAPS], S["mejor"])
         regla(T("{}: mejores bases raras", c), [R, "ItemLevel >= 78", cl, como(a)], S["mejor"])
         regla(T("{}: buenas bases raras", c), [R, cl, como(a + b)], S["arma"])
@@ -190,6 +210,7 @@ def crear(g, carpeta=None):
             a, b = a + x, b + y
         regla(T("{}: sockets de mas", dice), [NMR, NC, "Sockets >= 2", clase(["Boots", "Gloves", "Helmets"]), como(a)], S["mejor"])
         regla(T("{}: pechera con sockets de mas", dice), [NMR, NC, "Sockets >= 3", clase(["Body Armours"]), como(a)], S["mejor"])
+        regla(T("{}: mejores bases con mas calidad de la normal", dice), [NMR, NC, "Quality >= 21", ar, como(a)], S["mejor"])
         regla(T("{}: rara de tier alto", dice), [R, T4, ar, *cond, MAPS], S["mejor"])
         regla(T("{}: mejores bases raras", dice), [R, "ItemLevel >= 80", ar, como(a)], S["mejor"])
         regla(T("{}: buenas bases raras", dice), [R, ar, como(a + b)], S["equipo"])
