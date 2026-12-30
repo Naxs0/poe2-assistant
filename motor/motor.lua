@@ -679,6 +679,20 @@ function paraEmpezar(pasos, equipadas, mias)
 	for i = 1, math.min(12, #cand) do r[i] = cand[i] end
 	return r
 end
+-- El punto de ascendencia que da esa habilidad, o nil si no la da ninguno: { id, nombre }
+local daPunto
+local function puntoQueDa(habilidad)
+	if not daPunto then
+		daPunto = {}
+		for _, n in pairs(launch.main:LoadTree(latestTreeVersion).nodes) do
+			for _, l in ipairs(n.ascendancyName and n.sd or {}) do
+				local h = l:match("^Grants Skill: (.+)$")
+				if h then daPunto[h] = { id = n.id, nombre = n.dn } end
+			end
+		end
+	end
+	return daPunto[habilidad]
+end
 -- Compara las gemas puestas con las del paso actual de la guia y dice que se puede usar ya y que no.
 function O.gemas(p)
 	local lvl = math.max(build.characterLevel or 1, p.nivel or 1)
@@ -712,17 +726,19 @@ function O.gemas(p)
 		end
 		return mejor
 	end
-	local mias, orden = {}, {}
+	local mias, dadas, orden = {}, {}, {} -- dadas: las que no se tallan y ya te da un punto de ascendencia o un objeto
 	for _, g in ipairs(build.skillsTab.socketGroupList) do
 		local x
-		for _, gem in ipairs(not g.source and g.gemList or {}) do
+		for _, gem in ipairs(g.gemList or {}) do
 			local gd = gem.gemData
 			if gd and gd.grantedEffect then
 				if not gd.grantedEffect.support and not x then x = { gd = gd, nivel = gem.level, sop = {} }
 				elseif x then x.sop[#x.sop + 1] = gd end
 			end
 		end
-		if x and not mias[x.gd.name] then mias[x.gd.name] = x orden[#orden + 1] = x end
+		if x and g.source then
+			if (x.gd.Tier or 1) == 0 then x.dada = true dadas[x.gd.name] = dadas[x.gd.name] or x end
+		elseif x and not mias[x.gd.name] then mias[x.gd.name] = x orden[#orden + 1] = x end
 	end
 	local r = { nivel = lvl, guia = {}, sobran = {}, atributos = tienes }
 	for _, ids in ipairs(pasos[act].grupos) do -- niveles de gema que abre tu nivel: iguales para todas las habilidades
@@ -745,7 +761,8 @@ function O.gemas(p)
 		local gd = nombreGema(ids[1])
 		if gd and gd.grantedEffect and not pide[gd.name] then
 			pide[gd.name] = true
-			local x, m = { nombre = gd.name, faltan = {}, cambia = {}, quita = {} }, mias[gd.name]
+			-- linaje: las de asistencia que no se tallan, solo caen o se compran
+			local x, m = { nombre = gd.name, faltan = {}, cambia = {}, quita = {}, linaje = {} }, mias[gd.name] or dadas[gd.name]
 			local niveles, min = gd.grantedEffect.levels, math.max(1, gd.Tier or 1)
 			if m then
 				x.tengo, x.nivel, x.puestos = true, m.nivel, #m.sop
@@ -753,8 +770,8 @@ function O.gemas(p)
 				local t, max = tope(gd, true), tope(gd, false)
 				local fija = (pasos[act].niveles or {})[ids[1]]
 				if fija and fija < max then x.fija, t, max = fija, math.min(t, fija), fija end
-				if t > m.nivel then x.sube = t end
-				if t < max and max > m.nivel then -- tu nivel da para mas, pero tus atributos no
+				if t > m.nivel and not m.dada then x.sube = t end
+				if t < max and max > m.nivel and not m.dada then -- tu nivel da para mas, pero tus atributos no
 					x.maximo, x.frena = max, {}
 					for _, a in ipairs({ "Str", "Dex", "Int" }) do
 						local q = calcLib.getGemStatRequirement(niveles[max].levelRequirement, gd["req" .. a] or 0, false)
@@ -762,25 +779,33 @@ function O.gemas(p)
 					end
 				end
 				-- un soporte de la misma familia y grado igual o mayor vale como el de la guia
-				local usado = {}
+				local usado, huecos = {}, 0
 				for i = 2, #ids do
-					local q, hay, viejo = nombreGema(ids[i]), false, nil
+					local q, hay, viejo, suplente = nombreGema(ids[i]), false, nil, false
 					if q then
+						local linaje = (q.Tier or 1) == 0
 						for k, y in ipairs(m.sop) do
 							if not usado[k] and (y.name == q.name or y.gemFamily and y.gemFamily == q.gemFamily) then
 								usado[k] = true
-								if y.name == q.name or (y.Tier or 1) >= (q.Tier or 1) then hay = true else viejo = y.name end
+								if y.name == q.name or (y.Tier or 1) == 0 or not linaje and (y.Tier or 1) >= (q.Tier or 1) then hay = true
+								elseif linaje then suplente = true else viejo = y.name end
 								break
 							end
 						end
 						if viejo then x.cambia[#x.cambia + 1] = { viejo, q.name }
+						elseif linaje and not hay then
+							x.linaje[#x.linaje + 1] = q.name
+							if not suplente then huecos = huecos + 1 end
 						elseif not hay then x.faltan[#x.faltan + 1] = q.name end
 					end
 				end
 				for k, y in ipairs(m.sop) do if not usado[k] then x.quita[#x.quita + 1] = y.name end end
+				for _ = 1, huecos do table.remove(x.quita) end -- lo que llevas en el lugar de una de linaje no sobra
 			else
 				local l = niveles[min] or niveles[1]
-				x.ascendencia = ids[1]:find("Ascendancy") ~= nil
+				-- las que no se tallan: de donde salen
+				x.punto = puntoQueDa(gd.name)
+				x.dada = (x.punto or ids[1]:find("Ascendancy")) and "ascendencia" or (gd.Tier or 1) == 0 and "objeto" or nil
 				x.pideNivel = l and l.levelRequirement > lvl and l.levelRequirement or nil
 				-- atributos que pide la gema mas baja que existe de esa habilidad
 				x.pideAt = {}
@@ -795,13 +820,17 @@ function O.gemas(p)
 					for _, a in ipairs(armas) do if w[a] then x.arma = nil end end
 				end
 				local esp = l and num(l.spiritReservationFlat) or 0
-				if esp > 0 and not x.ascendencia then
+				if esp > 0 and not x.dada then
 					x.espiritu = esp
 					if not x.pideNivel and not next(x.pideAt) and not x.arma then
 						if esp <= libre then libre = libre - esp else x.sinEspiritu, x.quedan = true, libre end
 					end
 				end
-				for i = 2, #ids do local q = nombreGema(ids[i]) if q then x.faltan[#x.faltan + 1] = q.name end end
+				for i = 2, #ids do
+					local q = nombreGema(ids[i])
+					local l = q and (q.Tier or 1) == 0 and x.linaje or x.faltan
+					if q then l[#l + 1] = q.name end
+				end
 			end
 			r.guia[#r.guia + 1] = x
 		end
@@ -822,7 +851,7 @@ function O.gemas(p)
 		local nuevas, vista = {}, {}
 		for _, ids in ipairs(pasos[i].grupos) do
 			local gd = nombreGema(ids[1])
-			if gd and not pide[gd.name] and not mias[gd.name] and not vista[gd.name] then vista[gd.name] = true nuevas[#nuevas + 1] = gd.name end
+			if gd and not pide[gd.name] and not mias[gd.name] and not dadas[gd.name] and not vista[gd.name] then vista[gd.name] = true nuevas[#nuevas + 1] = gd.name end
 		end
 		if nuevas[1] and pasos[i].desde > lvl then r.luego = { desde = pasos[i].desde, nuevas = nuevas } break end
 	end
@@ -838,7 +867,7 @@ end
 -- Revisa una guia recien leida: clase, habilidad principal, puntos validos y nombres que apareceran.
 function O.info_guia(p)
 	local g, tree = p.guia, launch.main:LoadTree(latestTreeVersion)
-	local r = { validos = 0, total = 0, nombres = {}, principales = {} }
+	local r = { validos = 0, total = 0, nombres = {}, principales = {}, dano = {} }
 	local asc = g.ascendencia_id and tree.internalAscendNameMap[g.ascendencia_id]
 	if asc then r.ascendencia, r.clase = asc.ascendClass.name, asc.class.name end
 	local ya = {}
@@ -857,7 +886,7 @@ function O.info_guia(p)
 	end
 	-- habilidades activas que mas soportes llevan al final de la guia: son las de dano
 	local ult = g.etapas[#g.etapas].habilidades
-	local cuenta, orden = {}, {}
+	local cuenta, orden, dano, viaje = {}, {}, {}, {}
 	for k = #g.etapas, 1, -1 do
 		for _, h in ipairs(g.etapas[k].habilidades or {}) do
 			for pos, ids in ipairs(h.grupos) do
@@ -868,12 +897,15 @@ function O.info_guia(p)
 					local ataca = tipos[SkillType.Attack] or tipos[SkillType.Damage] or tipos[SkillType.Minion] or tipos[SkillType.Spell]
 					local aparte = tipos[SkillType.Persistent] and not tipos[SkillType.Minion] or tipos[SkillType.Mark] or tipos[SkillType.Buff] or tipos[SkillType.AppliesCurse]
 					cuenta[gd.name] = cuenta[gd.name] + math.max(0.5, #ids * 2 - pos * 2.5) * (ataca and 1 or 0.3) * (aparte and 0.2 or 1) * (k == #g.etapas and 2 or 1)
+					if ataca and not aparte then (tipos[SkillType.Travel] and viaje or dano)[gd.name] = true end
 				end
 			end
 		end
 	end
 	table.sort(orden, function(a, b) if cuenta[a] ~= cuenta[b] then return cuenta[a] > cuenta[b] end return a < b end)
 	for i = 1, math.min(6, #orden) do r.principales[i] = orden[i] end
+	-- con que hace dano: dice si dos guias son de la misma build. Los saltos solo cuentan si no hay otra cosa
+	for _, n in ipairs(orden) do if (next(dano) and dano or viaje)[n] then r.dano[#r.dano + 1] = n end end
 	if not r.ascendencia and g.ascendencia then r.ascendencia, r.clase = g.ascendencia, g.clase end
 	return r
 end

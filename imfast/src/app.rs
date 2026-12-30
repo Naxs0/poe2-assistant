@@ -1066,7 +1066,11 @@ impl App {
     /// Your guide only has the final build: looks (once) for another one of the same build that tells how to level up.
     fn complete_guide(&self) -> Outcome {
         let card = |t: String, color: u32, lines: Vec<Line>, voice: String| Ok(Some(Card::new(t, color, lines).say(voice).kind("inicio")));
-        match guides::complement(None) {
+        let r = guides::complement(None);
+        if let Ok(Some(_)) = r {
+            lock(&self.state).quiet_change = true; // the guide is loaded by itself: its notice is not needed, this one is enough
+        }
+        match r {
             Err(e) => {
                 println!("  Completar guia: {e}"); // without internet, or the page changed: it goes on with what there is
                 Ok(None)
@@ -1079,17 +1083,12 @@ impl App {
                 T!("Tu guía no trae la campaña. Te ayudo igual con gemas y el árbol."),
             ),
             Ok(Some(Some((name, until)))) => {
-                lock(&self.state).quiet_change = true; // the guide is loaded by itself: its notice is not needed, this one is enough
-                card(
-                    T!("Completé tu guía"),
-                    GOOD,
-                    vec![
-                        line(T!("Hasta nivel {}: la campaña de «{}» (Maxroll), misma build", until, name), Some(true)),
-                        line(T!("Desde nivel {}: tu guía, tal cual", until), Some(true)),
-                        line(T!("Al pasar a tu guía, quizá tengas que reasignar algunos puntos"), None),
-                    ],
-                    T!("Completé tu guía con la campaña de otra de tu misma build. Desde el nivel {} sigue la tuya.", until),
-                )
+                let lines = vec![
+                    line(T!("Hasta nivel {}: la campaña de «{}» (Maxroll), misma build", until, name), Some(true)),
+                    line(T!("Desde nivel {}: tu guía, tal cual", until), Some(true)),
+                    line(T!("Al pasar a tu guía, quizá tengas que reasignar algunos puntos"), None),
+                ];
+                card(T!("Completé tu guía"), GOOD, lines, T!("Completé tu guía con la campaña de otra de tu misma build. Desde el nivel {} sigue la tuya.", until))
             }
         }
     }

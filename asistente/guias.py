@@ -109,7 +109,11 @@ def de_maxroll(pagina):
     tabla, etapas, objetos = leer(os.path.join(DATOS, "bases.json")), [], []
     items = d.get("items") or {}
     dame = (lambda k: items.get(str(k))) if isinstance(items, dict) else (lambda k: items[k] if isinstance(k, int) and k < len(items) else None)
-    minimo = lambda o, x: (o.get("buildMetadata") or {}).get("minLevel") or x
+    def minimo(o, x):
+        """Desde que nivel es esa parte segun la guia o, si no lo dice, x. Un 1 es de relleno: hay guias que lo ponen en todas sus etapas."""
+        n = (o.get("buildMetadata") or {}).get("minLevel") or 0
+        return n if n > 1 else x
+
     resto = iter([65, 85, 93, 97, 98, 99, 99, 99, 99])
     for pf in d["profiles"]:
         if pf.get("hidden") or not (pf.get("passives") or {}).get("variants"):
@@ -260,7 +264,7 @@ def completar(g, guardar=True):
         raise Fallo(T("El árbol de esa guía no sirve para la versión actual del juego."))
     if info["total"] - info["validos"] > 5 and not g.get("aviso"):
         g["aviso"] = T("{} puntos del árbol ya no existen: la guía puede ser antigua.", info["total"] - info["validos"])
-    g["principales"] = info["principales"]
+    g["principales"], g["dano"] = info["principales"], info["dano"]
     obj = g.get("objetos") or []
     armas = sorted({o["clase"] for o in obj if re.match(r"Weapon|Offhand", o["hueco"])})
     cuenta = {}
@@ -294,17 +298,12 @@ def incompleta(g):
     return not campana and sum(len(e.get("habilidades") or []) for e in et) <= 2
 
 
-def _habilidades(g):
-    """Gemas de habilidad de la guia (la primera de cada grupo)."""
-    return {x[0] for e in g["etapas"] for h in e.get("habilidades") or [] for x in h.get("grupos") or [] if x}
-
-
 def _corto(n):
     return re.sub(r"[^a-z0-9]+", "-", (n or "").lower()).strip("-")
 
 
 def buscar_complemento(g):
-    """Busca en Maxroll una guia de la MISMA build (misma ascendencia y habilidades) que si traiga la campana.
+    """Busca en Maxroll una guia de la MISMA build (misma ascendencia, y hace dano con lo mismo) que si traiga la campana.
     -> guia leida o None. Nunca cambia la build: solo se usa para subir de nivel."""
     avance(T("Buscando una guía que complete la tuya"))
     pagina = bajar(LISTA_MAXROLL)
@@ -315,7 +314,9 @@ def buscar_complemento(g):
         p = (5 if asc and asc in s else 0) + (1 if clase and clase in s else 0) + sum(3 for k in skills if k and k in s) + (1 if "leveling" in s else 0)
         if p >= 4:
             nota.append((p, s))
-    mias, mejor = _habilidades(g), None
+    if "dano" not in g:  # guardada por una version anterior
+        completar(g, guardar=False)
+    mejor = None
     for _, s in sorted(nota, reverse=True)[:4]:
         try:
             h = cargar(f"https://maxroll.gg/poe2/build-guides/{s}")
@@ -324,7 +325,7 @@ def buscar_complemento(g):
             continue
         if h.get("ascendencia") != g.get("ascendencia") or not any(CAMPANA.search(e["nombre"]) for e in h["etapas"]):
             continue  # tiene que ser la misma build
-        comunes = len(mias & _habilidades(h))
+        comunes = len(set(g["dano"]) & set(h["dano"]))
         if comunes and (not mejor or comunes > mejor[0]):
             mejor = (comunes, h)
     return mejor and mejor[1]
@@ -349,6 +350,13 @@ def complementar(ident=None):
     """Si la guia (la activa, si no se dice) esta incompleta, la completa y la guarda. -> texto para el jugador o None."""
     ruta = os.path.join(GUIAS, re.sub(r"[^\w-]", "", ident) + ".json") if ident else ACTIVA
     g = leer(ruta)
+    hasta = (g.get("complemento") or {}).get("hasta") or 0
+    otra = [e["desde"] for e in g.get("etapas") or [] if e["desde"] < hasta]
+    if "dano" not in g and len(set(otra)) < len(otra):  # la 1.0.5 le sumo una guia con el nivel 1 de relleno en todas sus etapas: se busca otra vez
+        g["etapas"] = [e for e in g["etapas"] if e["desde"] >= hasta]
+        g["etapas"][0]["desde"] = 1
+        for k in "complemento", "complemento_buscado", "aviso":
+            g.pop(k, None)
     if not incompleta(g) or g.get("complemento_buscado"):
         return None
     g["complemento_buscado"] = time.strftime("%Y-%m-%d")

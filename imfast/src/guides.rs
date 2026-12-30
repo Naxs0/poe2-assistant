@@ -128,7 +128,11 @@ pub fn from_maxroll(page: &str) -> Result<Option<Json>> {
     let (bases, uniques) = (&table["bases"], &table["unicos"]);
     let (mut stages, mut items): (Vec<Json>, Vec<Json>) = (vec![], vec![]);
     let item = |k: &Json| if d["items"].is_array() { k.as_u64().and_then(|k| d["items"].get(k as usize)) } else { d["items"].get(show(k)) };
-    let least = |o: &Json, other: i64| o["buildMetadata"].opt("minLevel").filter(|v| truthy(v)).map(as_int).unwrap_or(other);
+    // from which level that part is, as the guide says or, if it does not, `other`. A 1 is a filler: there are guides that write it in all their stages
+    let least = |o: &Json, other: i64| match o["buildMetadata"].int("minLevel") {
+        n if n > 1 => n,
+        _ => other,
+    };
     let mut rest = [65, 85, 93, 97, 98, 99, 99, 99, 99].into_iter();
     for pf in all(&d["profiles"]) {
         let variants = all(&pf["passives"]["variants"]);
@@ -407,6 +411,7 @@ pub fn fill_in(g: &mut Json, info: &Json) -> Result<()> {
         g["aviso"] = T!("{} puntos del árbol ya no existen: la guía puede ser antigua.", total - good).into();
     }
     g["principales"] = info["principales"].clone();
+    g["dano"] = info["dano"].clone();
     let items = g.list("objetos").to_vec();
     let mut count: Vec<(String, i64)> = vec![];
     for d in items.iter().filter(|o| o.yes("defensa")).map(|o| show(&o["defensa"])) {
@@ -448,19 +453,13 @@ pub fn incomplete(g: &Json) -> bool {
     !campaign && e.iter().map(|e| e.list("habilidades").len()).sum::<usize>() <= 2
 }
 
-/// Skill gems of the guide (the first one of each group).
-fn skills(g: &Json) -> HashSet<String> {
-    let groups = g.list("etapas").iter().flat_map(|e| e.list("habilidades")).flat_map(|h| h.list("grupos"));
-    groups.filter_map(|x| all(x).first()).map(show).collect()
-}
-
 fn short(n: &str) -> String {
     regex!(r"[^a-z0-9]+").replace_all(&n.to_lowercase(), "-").trim_matches('-').to_string()
 }
 
-/// Looks in Maxroll for a guide of the SAME build (same ascendancy and skills) that does have the campaign.
+/// Looks in Maxroll for a guide of the SAME build (same ascendancy, and it does damage with the same) that does have the campaign.
 /// It never changes the build: it is only used to level up.
-fn find_complement(g: &Json) -> Result<Option<Json>> {
+fn find_complement(g: &mut Json) -> Result<Option<Json>> {
     progress(T!("Buscando una guía que complete la tuya"));
     let page = download(MAXROLL)?;
     let (asc, class) = (short(g.text("ascendencia")), short(g.text("clase")));
@@ -476,7 +475,10 @@ fn find_complement(g: &Json) -> Result<Option<Json>> {
         .filter(|x| x.0 >= 4)
         .collect();
     order.sort_by(|a, b| b.cmp(a));
-    let (mine, mut best): (_, Option<(usize, Json)>) = (skills(g), None);
+    if g.get("dano").is_none() {
+        finish(g, false)?; // saved by an earlier version
+    }
+    let mut best: Option<(usize, Json)> = None;
     for (_, s) in order.into_iter().take(4) {
         let Ok(mut h) = load(&format!("{MAXROLL}/{s}")) else { continue };
         if finish(&mut h, false).is_err() {
@@ -485,7 +487,7 @@ fn find_complement(g: &Json) -> Result<Option<Json>> {
         if h["ascendencia"] != g["ascendencia"] || !h.list("etapas").iter().any(|e| of_campaign(e.text("nombre"))) {
             continue; // it has to be the same build
         }
-        let common = mine.intersection(&skills(&h)).count();
+        let common = g.list("dano").iter().filter(|n| h.list("dano").contains(n)).count();
         if common > 0 && best.as_ref().is_none_or(|b| common > b.0) {
             best = Some((common, h));
         }
@@ -518,11 +520,24 @@ pub fn join(g: &mut Json, h: &Json) {
 /// None: it did not need it or it was already looked for; Some(None): nothing was found; Some((name of the other guide, until which level)).
 pub fn complement(id: Option<&str>) -> Result<Option<Option<(String, i64)>>> {
     let mut g = read(&id.map(file_of).unwrap_or_else(active_file))?;
+    let until = g["complemento"].int("hasta");
+    let (other, mut mine): (Vec<Json>, Vec<Json>) = g.list("etapas").iter().cloned().partition(|e| e.int("desde") < until);
+    let levels: HashSet<i64> = other.iter().map(|e| e.int("desde")).collect();
+    if g.get("dano").is_none() && levels.len() < other.len() {
+        // 1.0.5 added to it a guide with the filler level 1 in all its stages: it is looked for again
+        if let Some(e) = mine.first_mut() {
+            e["desde"] = 1.into();
+        }
+        g["etapas"] = mine.into();
+        for k in ["complemento", "complemento_buscado", "aviso"] {
+            g.as_object_mut().map(|o| o.shift_remove(k));
+        }
+    }
     if !incomplete(&g) || g.yes("complemento_buscado") {
         return Ok(None);
     }
     g["complemento_buscado"] = today().into();
-    let other = find_complement(&g)?;
+    let other = find_complement(&mut g)?;
     let r = other.map(|h| {
         join(&mut g, &h);
         let (name, until) = (show(&h["nombre"]), g["complemento"].int("hasta"));

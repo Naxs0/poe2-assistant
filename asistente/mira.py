@@ -490,7 +490,7 @@ def que_tallar(v, d, cat, recordado=0):
             c["lineas"] += abre(h)
     else:
         espiritu = sum(cat[n][2] for n in v["gemas"]) * 2 > len(v["gemas"])
-        mias = [x for x in d["guia"] if x["nombre"] in cat and bool(cat[x["nombre"]][2]) == espiritu and not x.get("ascendencia")]
+        mias = [x for x in d["guia"] if x["nombre"] in cat and bool(cat[x["nombre"]][2]) == espiritu and not x.get("dada")]
         # el nivel de esta gema en bruto: lo que se ve encendido en la ventana
         grado = max((cat[n][0] for n, g in v["gemas"].items() if g["activa"] and not cat[n][1]), default=0)
 

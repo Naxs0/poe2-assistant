@@ -674,8 +674,12 @@ def enlazar(l, y=None):
 
 def por_que_no(x, d, voz=0):
     """Lo que impide usar esa habilidad ahora, o None si ya puedes ponerla. voz: la frase entera, con {} donde va la habilidad (1) o donde van varias (2)."""
-    if x.get("ascendencia"):
-        return T("{} las da un punto de ascendencia", "{}") if voz > 1 else T("{} la da un punto de ascendencia", "{}") if voz else T("la da un punto de ascendencia")
+    if x.get("dada") == "ascendencia":
+        if voz:
+            return T("{} las da un punto de ascendencia", "{}") if voz > 1 else T("{} la da un punto de ascendencia", "{}")
+        return T("la da el punto {} de tu ascendencia", nodo(x["punto"]["nombre"], x["punto"]["id"])) if x.get("punto") else T("la da un punto de ascendencia")
+    if x.get("dada"):
+        return T("{} no se tallan: las dan objetos u otras habilidades", "{}") if voz > 1 else T("{} no se talla: la da un objeto u otra habilidad", "{}") if voz else T("no se talla: la da un objeto u otra habilidad")
     if x.get("pideNivel"):
         n = x["pideNivel"]
         return T("{} podrás usarlas desde nivel {}", "{}", n) if voz > 1 else T("{} podrás usarla desde nivel {}", "{}", n) if voz else T("desde nivel {}", n)
@@ -721,7 +725,7 @@ def mis_habilidades(d, pie=""):
     if quita:
         lineas.append((T("Ya no necesitas: {}", nombres(quita)), None))
         voz.append(T("Ya puedes quitar {}.", enlazar([gema(x["nombre"]) for x in quita[:4]])))
-        espera = [gema(x["nombre"]) for x, p in no if x.get("pideNivel") and not x.get("espiritu") and not x.get("ascendencia")]
+        espera = [gema(x["nombre"]) for x, p in no if x.get("pideNivel") and not x.get("espiritu") and not x.get("dada")]
         if espera:
             lineas.append((T("Si te sirven, déjalas hasta tener {}", espera[0]), None))
     if guarda:
@@ -805,7 +809,7 @@ def de_bruto(m, d, cat):
                 sin_sitio.append(T("Te sirve: {}", T("{} para {}", gema(no[0]), gema(x["nombre"]))) + ". " + T("Pero no le quedan huecos libres."))
     else:
         for x in d["guia"]:
-            if x["nombre"] not in cat or cat[x["nombre"]][2] != (tipo == "Spirit") or x.get("ascendencia"):
+            if x["nombre"] not in cat or cat[x["nombre"]][2] != (tipo == "Spirit") or x.get("dada"):
                 continue
             if not x.get("tengo") and not por_que_no(x, d) and cat[x["nombre"]][0] <= nivel:
                 nuevas.append((T("Nueva: {}", gema(x["nombre"])), True))
@@ -879,7 +883,10 @@ def mis_soportes(d):
         if p:
             lineas.append((f"{gema(x['nombre'])}: " + "; ".join(p), None))
             pendientes.append(gema(x["nombre"]))
-    voz = T("Te faltan gemas de asistencia en {}.", enlazar(pendientes[:4])) if pendientes else T("Tus gemas de asistencia están como pide la guía.")
+    linaje = list(dict.fromkeys(k for x in d["guia"] if x.get("tengo") for k in x.get("linaje") or []))
+    if linaje:
+        lineas.append((T("No se tallan, caen o se compran: {}", juntas(linaje)), None))
+    voz = T("Te faltan gemas de asistencia en {}.", enlazar(pendientes[:4])) if pendientes else T("Solo te faltan gemas que no se tallan.") if linaje else T("Tus gemas de asistencia están como pide la guía.")
     c = consejo(T("3 de 3: gemas de asistencia"), INFO, lineas or [(T("Todo está como pide la guía."), True)], voz, T("Cada una, solo si ya tienes esa gema"))
     c["dura"] = max(16, 4 + len(voz) // 13)
     return c

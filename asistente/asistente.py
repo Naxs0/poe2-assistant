@@ -626,11 +626,11 @@ class Asistente:
             return None
         if r is None:
             return None
+        self.callar_cambio = True  # la vigilancia de la guia la recarga sola: su aviso sobra, ya va este
         if not r:
             return con("inicio", consejos.consejo(T("Tu guía no trae la campaña"), consejos.DUDA, [(T("No encontré otra guía de tu misma build para completarla"), None),
                        (T("Te ayudo igual: gemas con tu arma y el árbol en orden"), None)], T("Tu guía no trae la campaña. Te ayudo igual con gemas y el árbol.")))
         nombre, hasta = r.split("\t")
-        self.callar_cambio = True  # la vigilancia de la guia la recarga sola: su aviso sobra, ya va este
         return con("inicio", consejos.consejo(T("Completé tu guía"), consejos.BIEN, [
             (T("Hasta nivel {}: la campaña de «{}» (Maxroll), misma build", hasta, nombre), True),
             (T("Desde nivel {}: tu guía, tal cual", hasta), True),

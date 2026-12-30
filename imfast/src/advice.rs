@@ -1005,8 +1005,14 @@ fn attributes(v: &Json) -> Vec<(&'static str, &'static str, &Json)> {
 /// What stops you from using that skill now, or None if you can put it. `voice`: 0 = in short; the whole sentence, with {} where the skill goes (1) or where several go (2).
 pub fn why_not(x: &Json, d: &Json, voice: usize) -> Option<String> {
     let say = |short: String, one: String, several: String| Some([short, one, several].into_iter().nth(voice).unwrap());
-    if x.yes("ascendencia") {
-        return say(T!("la da un punto de ascendencia"), T!("{} la da un punto de ascendencia", "{}"), T!("{} las da un punto de ascendencia", "{}"));
+    if x.text("dada") == "ascendencia" {
+        let p = &x["punto"];
+        let short = if p.yes("nombre") { T!("la da el punto {} de tu ascendencia", node(p.text("nombre"), Some(p.int("id")))) } else { T!("la da un punto de ascendencia") };
+        return say(short, T!("{} la da un punto de ascendencia", "{}"), T!("{} las da un punto de ascendencia", "{}"));
+    }
+    if x.yes("dada") {
+        let several = T!("{} no se tallan: las dan objetos u otras habilidades", "{}");
+        return say(T!("no se talla: la da un objeto u otra habilidad"), T!("{} no se talla: la da un objeto u otra habilidad", "{}"), several);
     }
     if x.yes("pideNivel") {
         let n = show(&x["pideNivel"]);
@@ -1096,7 +1102,7 @@ pub fn my_skills(d: &Json, foot: Option<String>) -> Card {
         let l = gems_of(&remove);
         voice.push(T!("Ya puedes quitar {}.", join(&l[..l.len().min(4)])));
         lines.push((T!("Ya no necesitas: {}", some(l)), None));
-        if let Some((x, _)) = not.iter().find(|(x, _)| x.yes("pideNivel") && !x.yes("espiritu") && !x.yes("ascendencia")) {
+        if let Some((x, _)) = not.iter().find(|(x, _)| x.yes("pideNivel") && !x.yes("espiritu") && !x.yes("dada")) {
             lines.push((T!("Si te sirven, déjalas hasta tener {}", gem_of(x)), None));
         }
     }
@@ -1226,7 +1232,7 @@ pub fn of_uncut(kind: &str, level: i64, d: &Json, cat: &Catalog) -> Option<Card>
     } else {
         for x in d.list("guia") {
             let Some(&(needs, _, spirit)) = cat.get(x.text("nombre")) else { continue };
-            if spirit != (kind == "Spirit") || x.yes("ascendencia") {
+            if spirit != (kind == "Spirit") || x.yes("dada") {
                 continue;
             }
             let have = x.yes("tengo");
@@ -1339,7 +1345,22 @@ pub fn my_supports(d: &Json) -> Card {
             left.push(gem_of(x));
         }
     }
-    let voice = if left.is_empty() { T!("Tus gemas de asistencia están como pide la guía.") } else { T!("Te faltan gemas de asistencia en {}.", join(&left[..left.len().min(4)])) };
+    let mut lineage: Vec<String> = vec![];
+    for k in mine(d).iter().flat_map(|x| x.list("linaje")).map(show) {
+        if !lineage.contains(&k) {
+            lineage.push(k);
+        }
+    }
+    let voice = if !left.is_empty() {
+        T!("Te faltan gemas de asistencia en {}.", join(&left[..left.len().min(4)]))
+    } else if !lineage.is_empty() {
+        T!("Solo te faltan gemas que no se tallan.")
+    } else {
+        T!("Tus gemas de asistencia están como pide la guía.")
+    };
+    if !lineage.is_empty() {
+        lines.push((T!("No se tallan, caen o se compran: {}", some(lineage.iter().map(|k| gem(k)).collect())), None));
+    }
     if lines.is_empty() {
         lines.push((T!("Todo está como pide la guía."), Some(true)));
     }

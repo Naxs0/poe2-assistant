@@ -467,7 +467,7 @@ pub fn what_to_cut(v: &Seen, d: &Json, cat: &Catalog, remembered: i64) -> (Vec<M
         done = Box::new(move |n| Done::Support { skill: skill.clone(), support: n.into() });
     } else {
         let spirit = v.gems.iter().filter(|g| cat[&g.0].2).count() * 2 > v.gems.len();
-        let mine: Vec<&Json> = guide.iter().filter(|x| cat.get(x.text("nombre")).is_some_and(|c| c.2 == spirit) && !x.yes("ascendencia")).collect();
+        let mine: Vec<&Json> = guide.iter().filter(|x| cat.get(x.text("nombre")).is_some_and(|c| c.2 == spirit) && !x.yes("dada")).collect();
         // the level of this uncut gem: what is lit in the window
         let top = v.gems.iter().filter(|(n, g)| g.active && !cat[n].1).map(|g| tier(&g.0)).max().unwrap_or(0);
         let reaches = |n: &str| v.gem(n).map(|g| g.active).unwrap_or_else(|| tier(n) <= top);
